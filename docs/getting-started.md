@@ -111,4 +111,5 @@ For a real air-gapped cluster, two things change:
 - [Creating manifests](user-guide/creating-manifests.md)
 - [Air-gapped deployment](user-guide/air-gapped-deployment.md)
 - [Pushing a vendor `docker save` archive](commands/push.md#pushing-a-vendor-docker-save-archive)
+- [Limitations](limitations.md), such as `linux/amd64`-only images
 - [Troubleshooting](troubleshooting.md)

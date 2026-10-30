@@ -147,6 +147,10 @@ Run `capsailer <command> --help` for all options.
 | `registry` in an air-gapped cluster | `docker`, only to load the `registry:2` image from a bundle |
 | `push --image` | A running local Docker daemon |
 
+## Limitations
+
+Read [Limitations](docs/limitations.md) before you depend on Capsailer. The ones that surprise people most: bundles contain `linux/amd64` images only, chart images are not detected (you list them yourself), and the built-in registry has no TLS and no authentication.
+
 ## Documentation
 
 Full documentation is at [docs.capsailer.dev](https://docs.capsailer.dev/). If something goes wrong, see [Troubleshooting](docs/troubleshooting.md). To build the docs locally:

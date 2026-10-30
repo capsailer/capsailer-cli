@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased (0.4.0)
+## 0.4.0 - 2026-10-30
 
 ### Added
 
@@ -9,13 +9,14 @@
 - `push --jobs N` to push several images at once.
 - `push` accepts gzip-compressed `docker save` archives.
 - `capsailer --version` prints the version and build time set at build time.
-- Troubleshooting page, changelog and a working example manifest.
+- Troubleshooting and limitations pages, a changelog and a working example manifest.
 
 ### Changed
 
 - **`push --image` keeps the full repository path** and reads the image from the local Docker daemon through its API. Before, `nutanix/nai-api:v2` was pushed as `<registry>/nai-api:v2`; now it is `<registry>/nutanix/nai-api:v2`. This matches bundle pushes. The `docker` command is no longer used, and `docker login` is no longer run.
 - `build --rewrite-image-references` and `push` use one naming rule, so the names in rewritten charts are the names that exist in the registry. Before, rewriting kept only the last path segment (`bitnami/nginx` became `<registry>/nginx`), while `push` kept the full path.
 - Runtime errors no longer print the usage text.
+- A failed push reports each failure once. Before, the same error message was printed up to three times.
 - CI fails on unformatted code, and runs staticcheck and govulncheck.
 
 ### Fixed

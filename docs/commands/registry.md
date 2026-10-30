@@ -18,9 +18,12 @@ In the namespace you choose (created if missing):
 |----------|---------|
 | `registry` | Deployment and ClusterIP service on port 5000, from `registry:2` |
 | `chartmuseum` | Deployment and ClusterIP service on port 8080, from `ghcr.io/helm/chartmuseum:v0.15.0` |
-| Storage | Two 10Gi PersistentVolumeClaims using the cluster's default storage class, or `emptyDir` with `--persistent=false` |
+| Storage | Two 10Gi PersistentVolumeClaims using the cluster's default storage class, or `emptyDir` with `--persistent=false`. Size and storage class cannot be set; edit the claims with `kubectl` if needed |
 
-Both services are plain HTTP without authentication and are reachable inside the cluster only. `capsailer push` reaches them through a temporary `kubectl port-forward`.
+!!! warning
+    The registry and ChartMuseum have **no TLS and no authentication**. They are `ClusterIP` services, so only workloads in the cluster can reach them, but every workload can read and overwrite images. Use this for getting started or for clusters with nothing else. For production, use a hardened registry (Harbor, Artifactory) and `push --external-registry`.
+
+Both services are plain HTTP and are reachable inside the cluster only. `capsailer push` reaches them through a temporary `kubectl port-forward`.
 
 ## Options
 

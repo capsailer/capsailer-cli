@@ -456,6 +456,17 @@ func TestPushArchiveReportsFailures(t *testing.T) {
 	if len(res.Failed) != 3 || len(res.Pushed) != 0 {
 		t.Errorf("failed %d, pushed %d; want 3 and 0", len(res.Failed), len(res.Pushed))
 	}
+
+	// Each failure is reported once, on Out. The returned error only counts them.
+	if got := strings.Count(out.String(), "FAILED"); got != 3 {
+		t.Errorf("FAILED lines = %d, want 3\n%s", got, out.String())
+	}
+	if !strings.Contains(err.Error(), "3 of 3 tag(s) failed") {
+		t.Errorf("error = %q, want the failure count", err)
+	}
+	if strings.Contains(err.Error(), "connect") {
+		t.Errorf("error repeats the per-image message: %q", err)
+	}
 }
 
 func TestPushArchiveAs(t *testing.T) {

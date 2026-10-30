@@ -35,4 +35,5 @@ An air-gapped cluster cannot pull `nginx:1.25` from Docker Hub, and the Helm cha
 - New here? Follow [Getting Started](getting-started.md). It takes five minutes and needs no cluster.
 - Have a vendor tarball? See [Pushing a vendor archive](commands/push.md#pushing-a-vendor-docker-save-archive).
 - Something failed? See [Troubleshooting](troubleshooting.md).
+- Want to know what it does not do? See [Limitations](limitations.md).
 - Looking for an option? See the [command reference](commands/overview.md).

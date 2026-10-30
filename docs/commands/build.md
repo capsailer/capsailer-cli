@@ -26,9 +26,13 @@ capsailer build [--manifest manifest.yaml] [--output capsailer-bundle.tar.gz] [o
 | `--rewrite-image-references` | Rewrite image names in the charts to use `--registry-url` |
 | `--registry-url` | Registry the cluster will pull from, with an optional path (`registry.local:5000`, `harbor.example.com/nai`). Required with `--rewrite-image-references` |
 
+## Platform
+
+Only the `linux/amd64` variant of each image is downloaded, whatever machine you build on. The bundle will not work on ARM nodes.
+
 ## Credentials
 
-Images are pulled with the credentials in `~/.docker/config.json`. Run `docker login <registry>` before building if an image is private. Chart repositories must be reachable without credentials.
+Images are pulled with the credentials in `~/.docker/config.json`. Run `docker login <registry>` before building if an image is private. Chart repositories must be classic Helm repositories (an `index.yaml` over HTTP or HTTPS) that are reachable without credentials. OCI chart registries are not supported.
 
 ## How Rewriting Works
 
@@ -42,7 +46,15 @@ The registry host in every image reference found in a chart's `values.yaml` is r
 
 `capsailer push` uses the same rule, so the names in the charts and the names in the registry agree. Running `build` again on an already rewritten chart changes nothing. Values that are not image references (template expressions, chart repository URLs) are left alone.
 
-Only the chart's top-level `values.yaml` is rewritten. If a chart hard-codes an image in a template, or you set an image in your own values file, you have to point it at your registry yourself.
+Only the chart's top-level `values.yaml` is rewritten. These are **not** rewritten, so you have to point them at your registry yourself:
+
+- images hard-coded in a template
+- defaults that exist only in a subchart's own `values.yaml`
+- images in your own values files and in custom resources
+
+Render the rewritten chart with `helm template` and check every `image:` line. The rewrite also normalizes `values.yaml`: comments are dropped and keys are sorted.
+
+See [Limitations](../limitations.md).
 
 ## Examples
 

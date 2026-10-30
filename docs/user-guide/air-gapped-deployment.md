@@ -40,6 +40,8 @@ Nothing to set up. Make sure the machine you run `capsailer push` on can reach t
 
 ### Option B: Let Capsailer deploy one
 
+This registry has no TLS and no authentication, which is fine to get started but not for production. See [Limitations](../limitations.md#the-built-in-registry).
+
 ```bash
 ./capsailer registry --namespace my-registry
 ```
@@ -122,7 +124,7 @@ This will:
 - Rewrite all image references in Helm charts to use your private registry
 - Package everything into a portable bundle
 
-When you deploy these charts in your air-gapped environment, they use images from your private registry without manual changes, as long as those images are in the bundle. See [Finding the images a chart needs](creating-manifests.md#finding-the-images-a-chart-needs).
+When you deploy these charts in your air-gapped environment, they use images from your private registry without manual changes, as long as those images are in the bundle and the image names are in the chart's top-level `values.yaml`. Images hard-coded in templates, in subchart defaults or in your own values files and custom resources are not rewritten. Run `helm template` and check every `image:` line. See [Limitations](../limitations.md#charts). See [Finding the images a chart needs](creating-manifests.md#finding-the-images-a-chart-needs).
 
 The value for `--registry-url` must be an address your cluster nodes can pull from. If you deploy the registry with `capsailer registry`, see [Pulling from the registry](../commands/registry.md#pulling-from-the-registry).
 

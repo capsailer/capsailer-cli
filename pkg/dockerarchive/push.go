@@ -186,8 +186,9 @@ func BuildPlan(images []ArchiveImage, target Target, opts RemapOptions) *Plan {
 // rewritten to a fully qualified destination on the target. Images that carry
 // several tags are uploaded once per repository and tagged for each name.
 //
-// A failure on one image does not stop the others; all failures are returned in
-// Result.Failed and summarized in the returned error.
+// A failure on one image does not stop the others. Every failure is written to
+// Options.Out as it happens and collected in Result.Failed; the returned error
+// only counts them.
 func PushArchive(path, target string, opts Options) (*Result, error) {
 	out := opts.Out
 	if out == nil {
@@ -311,7 +312,9 @@ func PushArchive(path, target string, opts Options) (*Result, error) {
 
 	_, _ = fmt.Fprintf(out, "Pushed %d tag(s), %d failed\n", len(result.Pushed), len(result.Failed))
 	if len(result.Failed) > 0 {
-		return result, fmt.Errorf("%d of %d tag(s) failed (first: %w)", len(result.Failed), plan.TagCount(), result.Failed[0].Err)
+		// Each failure was already reported on out and is in result.Failed;
+		// repeating the messages here would only print them twice.
+		return result, fmt.Errorf("%d of %d tag(s) failed (see the FAILED lines above)", len(result.Failed), plan.TagCount())
 	}
 	return result, nil
 }

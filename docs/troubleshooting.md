@@ -81,6 +81,10 @@ Check, in this order:
 3. **HTTP or TLS.** If the registry is plain HTTP or has a private CA, the container runtime on every node must be configured to accept it.
 4. **Credentials.** If the registry needs a login, the pods need an image pull secret.
 
+### `exec format error` in a pod
+
+The node is not `linux/amd64`. Bundles only contain `linux/amd64` images. See [Limitations](limitations.md#images).
+
 ### The built-in registry cannot be pulled from by name
 
 Node runtimes do not use cluster DNS, so `registry.<namespace>.svc.cluster.local` does not work for them. Use the service's ClusterIP or a NodePort for `--registry-url`. See [Pulling from the registry](commands/registry.md#pulling-from-the-registry).

@@ -429,7 +429,7 @@ func pushImagesFromBundle(bundlePath, registryURL string, po pushOptions) error 
 			defer mu.Unlock()
 			_, _ = os.Stdout.Write(buf.Bytes())
 			if err != nil {
-				fmt.Printf("Error: %v\n", err)
+				// Reported once, in the summary error below.
 				failed = append(failed, err.Error())
 			}
 		}(imageTar)
