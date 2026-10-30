@@ -65,3 +65,22 @@ func TestLegacyTargetRef(t *testing.T) {
 		}
 	}
 }
+
+func TestRootCommandSilencesUsage(t *testing.T) {
+	if !rootCmd.SilenceUsage {
+		t.Error("runtime errors should not print the usage text")
+	}
+}
+
+func TestVersion(t *testing.T) {
+	old := Version
+	defer func() { Version = old }()
+
+	Version = "1.2.3"
+	if got := version(); got != "1.2.3" {
+		t.Errorf("version() = %q, want 1.2.3", got)
+	}
+	if rootCmd.Version == "" {
+		t.Error("root command has no version")
+	}
+}

@@ -3,12 +3,33 @@ package main
 import (
 	"fmt"
 	"os"
+	"runtime/debug"
 	"strings"
 
 	"github.com/capsailer/capsailer-cli/pkg/build"
 	"github.com/capsailer/capsailer-cli/pkg/utils"
 	"github.com/spf13/cobra"
 )
+
+// Version and BuildTime are set at build time:
+//
+//	go build -ldflags "-X main.Version=1.2.3 -X main.BuildTime=..."
+var (
+	Version   = "dev"
+	BuildTime = "unknown"
+)
+
+// version returns the version to report: the linker-provided one, or the
+// module version when installed with 'go install ...@vX.Y.Z'.
+func version() string {
+	if Version != "dev" {
+		return Version
+	}
+	if info, ok := debug.ReadBuildInfo(); ok && info.Main.Version != "" && info.Main.Version != "(devel)" {
+		return strings.TrimPrefix(info.Main.Version, "v")
+	}
+	return Version
+}
 
 var rootCmd = &cobra.Command{
 	Use:   "capsailer",
@@ -20,8 +41,9 @@ It handles the complete lifecycle:
 1. Download container images and Helm charts
 2. Package everything into a portable bundle
 3. Deploy in an air-gapped environment with a local registry`,
+	// Errors are printed once by main; usage is not repeated for runtime failures.
 	SilenceErrors: true,
-	Version:       "0.3.0",
+	SilenceUsage:  true,
 }
 
 var initCmd = &cobra.Command{
@@ -56,6 +78,9 @@ var rewriteImageRefs bool
 var registryURL string
 
 func init() {
+	rootCmd.Version = version()
+	rootCmd.SetVersionTemplate("capsailer {{.Version}} (built " + BuildTime + ")\n")
+
 	// init command flags
 	initCmd.Flags().StringVar(&manifestFile, "manifest", "manifest.yaml", "Path to the manifest file")
 
