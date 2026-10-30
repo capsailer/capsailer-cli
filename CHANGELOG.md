@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.1 - 2026-10-30
+
+### Fixed
+
+- `capsailer --version` showed "built unknown" in release binaries. The build time is now set.
+
 ## 0.5.0 - 2026-10-30
 
 ### Added
