@@ -12,6 +12,7 @@ import (
 	"github.com/capsailer/capsailer-cli/pkg/helm"
 	"github.com/capsailer/capsailer-cli/pkg/utils"
 	"github.com/google/go-containerregistry/pkg/name"
+	v1 "github.com/google/go-containerregistry/pkg/v1"
 	"github.com/google/go-containerregistry/pkg/v1/remote"
 	"github.com/google/go-containerregistry/pkg/v1/tarball"
 	"helm.sh/helm/v3/pkg/getter"
@@ -25,6 +26,28 @@ type BuildOptions struct {
 	Parallel               int
 	RewriteImageReferences bool
 	RegistryURL            string
+	// Platform selects the variant of multi-architecture images, in the form
+	// "os/arch[/variant]" such as "linux/arm64". Empty means DefaultPlatform.
+	Platform string
+}
+
+// DefaultPlatform is used when BuildOptions.Platform is empty.
+const DefaultPlatform = "linux/amd64"
+
+// ParsePlatform parses a platform string such as "linux/amd64" or
+// "linux/arm/v7". An empty string selects DefaultPlatform.
+func ParsePlatform(s string) (*v1.Platform, error) {
+	if strings.TrimSpace(s) == "" {
+		s = DefaultPlatform
+	}
+	p, err := v1.ParsePlatform(strings.TrimSpace(s))
+	if err != nil {
+		return nil, fmt.Errorf("invalid platform %q: %w", s, err)
+	}
+	if p.OS == "" || p.Architecture == "" {
+		return nil, fmt.Errorf("invalid platform %q: want os/arch, for example linux/arm64", s)
+	}
+	return p, nil
 }
 
 // Builder handles the build process
@@ -54,6 +77,12 @@ func (b *Builder) Build() error {
 		}
 	}()
 
+	// Fail on a bad platform before anything is downloaded.
+	platform, err := ParsePlatform(b.options.Platform)
+	if err != nil {
+		return err
+	}
+
 	// Load and validate the manifest
 	manifest, err := utils.LoadManifest(b.options.ManifestPath)
 	if err != nil {
@@ -73,8 +102,8 @@ func (b *Builder) Build() error {
 	}
 
 	// Download images
-	fmt.Println("Downloading images...")
-	if err := b.downloadImages(manifest.Images, imagesDir); err != nil {
+	fmt.Printf("Downloading images for %s...\n", platform)
+	if err := b.downloadImages(manifest.Images, imagesDir, platform); err != nil {
 		return fmt.Errorf("failed to download images: %w", err)
 	}
 
@@ -122,7 +151,7 @@ func (b *Builder) Build() error {
 }
 
 // downloadImages downloads container images in parallel
-func (b *Builder) downloadImages(images []string, outputDir string) error {
+func (b *Builder) downloadImages(images []string, outputDir string, platform *v1.Platform) error {
 	var wg sync.WaitGroup
 	semaphore := make(chan struct{}, b.options.Parallel)
 	errChan := make(chan error, len(images))
@@ -135,7 +164,7 @@ func (b *Builder) downloadImages(images []string, outputDir string) error {
 			defer wg.Done()
 			defer func() { <-semaphore }()
 
-			if err := b.downloadImage(img, outputDir); err != nil {
+			if err := b.downloadImage(img, outputDir, platform); err != nil {
 				errChan <- fmt.Errorf("failed to download image %s: %w", img, err)
 			}
 		}(image)
@@ -158,7 +187,7 @@ func (b *Builder) downloadImages(images []string, outputDir string) error {
 }
 
 // downloadImage downloads a single container image using go-containerregistry
-func (b *Builder) downloadImage(image, outputDir string) error {
+func (b *Builder) downloadImage(image, outputDir string, platform *v1.Platform) error {
 	// Parse the image reference
 	ref, err := name.ParseReference(image)
 	if err != nil {
@@ -166,9 +195,15 @@ func (b *Builder) downloadImage(image, outputDir string) error {
 	}
 
 	// Pull the image
-	img, err := remote.Image(ref, remote.WithContext(context.Background()))
+	img, err := remote.Image(ref, remote.WithContext(context.Background()), remote.WithPlatform(*platform))
 	if err != nil {
-		return fmt.Errorf("failed to pull image: %w", err)
+		return fmt.Errorf("failed to pull image for %s: %w", platform, err)
+	}
+
+	// A single-architecture image is returned whatever platform was asked for.
+	// Refuse one that would not run on the target.
+	if err := checkPlatform(img, platform); err != nil {
+		return err
 	}
 
 	// Get image size
@@ -204,6 +239,22 @@ func (b *Builder) downloadImage(image, outputDir string) error {
 	// Mark progress as complete
 	b.tracker.Finish(image)
 
+	return nil
+}
+
+// checkPlatform fails when the image declares a platform other than want.
+// Images that do not declare one (very old images) are accepted.
+func checkPlatform(img v1.Image, want *v1.Platform) error {
+	cfg, err := img.ConfigFile()
+	if err != nil {
+		return fmt.Errorf("failed to read image config: %w", err)
+	}
+	if cfg.OS == "" && cfg.Architecture == "" {
+		return nil
+	}
+	if cfg.OS != want.OS || cfg.Architecture != want.Architecture {
+		return fmt.Errorf("image is built for %s/%s, not %s", cfg.OS, cfg.Architecture, want)
+	}
 	return nil
 }
 

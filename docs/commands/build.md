@@ -24,11 +24,29 @@ capsailer build [--manifest manifest.yaml] [--output capsailer-bundle.tar.gz] [o
 | `--manifest` | Path to the manifest file (default `manifest.yaml`) |
 | `--output` | Bundle file to write (default `capsailer-bundle.tar.gz`) |
 | `--rewrite-image-references` | Rewrite image names in the charts to use `--registry-url` |
+| `--platform` | Platform of the images to download, as `os/arch[/variant]` (default `linux/amd64`). For example `linux/arm64` |
 | `--registry-url` | Registry the cluster will pull from, with an optional path (`registry.local:5000`, `harbor.example.com/nai`). Required with `--rewrite-image-references` |
 
 ## Platform
 
-Only the `linux/amd64` variant of each image is downloaded, whatever machine you build on. The bundle will not work on ARM nodes.
+A bundle holds one platform. By default that is `linux/amd64`, whatever machine you build on. For ARM nodes use `--platform linux/arm64`:
+
+```bash
+capsailer build --manifest manifest.yaml --output bundle-arm64.tar.gz --platform linux/arm64
+```
+
+For images that publish several architectures, the matching one is downloaded. An image that is built for a single, different architecture is rejected with a message such as `image is built for linux/arm64, not linux/amd64`, so you find out at build time and not when the pod fails.
+
+If your cluster mixes architectures, build one bundle per architecture. Pushed names do not include the architecture, so push each bundle to its own registry, or give each its own path so they do not overwrite each other:
+
+```bash
+capsailer build --manifest manifest.yaml --output amd64.tar.gz --platform linux/amd64 \
+  --rewrite-image-references --registry-url registry.example.com/amd64
+capsailer build --manifest manifest.yaml --output arm64.tar.gz --platform linux/arm64 \
+  --rewrite-image-references --registry-url registry.example.com/arm64
+```
+
+Each bundle's charts then point at the path that holds the right architecture.
 
 ## Credentials
 
@@ -61,6 +79,9 @@ See [Limitations](../limitations.md).
 ```bash
 # Plain bundle
 capsailer build --manifest manifest.yaml --output bundle.tar.gz
+
+# Bundle for ARM nodes
+capsailer build --manifest manifest.yaml --output bundle-arm64.tar.gz --platform linux/arm64
 
 # Bundle whose charts use your registry
 capsailer build --manifest manifest.yaml --output bundle.tar.gz \

@@ -149,7 +149,7 @@ Run `capsailer <command> --help` for all options.
 
 ## Limitations
 
-Read [Limitations](docs/limitations.md) before you depend on Capsailer. The ones that surprise people most: bundles contain `linux/amd64` images only, chart images are not detected (you list them yourself), and the built-in registry has no TLS and no authentication.
+Read [Limitations](docs/limitations.md) before you depend on Capsailer. The ones that surprise people most: a bundle holds one platform (`linux/amd64` by default, `--platform` for others), chart images are not detected (you list them yourself), and the built-in registry has no TLS and no authentication.
 
 ## Documentation
 

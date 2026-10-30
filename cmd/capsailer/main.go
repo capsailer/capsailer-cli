@@ -58,7 +58,7 @@ var buildCmd = &cobra.Command{
 	Use:   "build",
 	Short: "Build a deployable bundle from a manifest",
 	RunE: func(cmd *cobra.Command, args []string) error {
-		return runBuild(manifestFile, outputFile, rewriteImageRefs, registryURL)
+		return runBuild(manifestFile, outputFile, rewriteImageRefs, registryURL, platform)
 	},
 }
 
@@ -76,6 +76,7 @@ var outputFile string
 var bundleFile string
 var rewriteImageRefs bool
 var registryURL string
+var platform string
 
 func init() {
 	rootCmd.Version = version()
@@ -89,6 +90,8 @@ func init() {
 	buildCmd.Flags().StringVar(&outputFile, "output", "capsailer-bundle.tar.gz", "Output file path")
 	buildCmd.Flags().BoolVar(&rewriteImageRefs, "rewrite-image-references", false, "Rewrite image references in Helm charts to use a private registry")
 	buildCmd.Flags().StringVar(&registryURL, "registry-url", "", "URL of the private registry to use when rewriting image references")
+
+	buildCmd.Flags().StringVar(&platform, "platform", build.DefaultPlatform, "Platform of the images to download, as os/arch[/variant] (for example linux/arm64)")
 
 	// unpack command flags
 	unpackCmd.Flags().StringVar(&bundleFile, "file", "", "Path to the bundle file")
@@ -171,7 +174,7 @@ func runInit(manifestPath string) error {
 }
 
 // runBuild handles the build command
-func runBuild(manifestPath, outputPath string, rewriteImageRefs bool, registryURL string) error {
+func runBuild(manifestPath, outputPath string, rewriteImageRefs bool, registryURL, platform string) error {
 	fmt.Printf("Building bundle from manifest %s\n", manifestPath)
 
 	// Create builder with options
@@ -181,6 +184,7 @@ func runBuild(manifestPath, outputPath string, rewriteImageRefs bool, registryUR
 		Parallel:               4,
 		RewriteImageReferences: rewriteImageRefs,
 		RegistryURL:            registryURL,
+		Platform:               platform,
 	})
 
 	// Run the build

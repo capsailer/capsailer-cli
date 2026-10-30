@@ -4,7 +4,7 @@ Know these before you rely on Capsailer. Each item says what to do instead.
 
 ## Images
 
-**Bundles hold `linux/amd64` images only.** `build` pulls the `linux/amd64` variant of every image, even on an ARM machine. On ARM nodes the pods fail with `exec format error`. Multi-architecture bundles are not supported yet.
+**A bundle holds one platform.** `build` downloads `linux/amd64` by default, whatever machine you build on. Use `--platform linux/arm64` for ARM nodes. A bundle cannot hold several architectures at once, so a cluster that mixes them needs one bundle per architecture, each pushed to its own registry or path. See [Platform](commands/build.md#platform).
 
 **Capsailer does not detect which images a chart needs.** It bundles the images you list, nothing more. If one is missing, the chart installs but its pods cannot pull. Render the chart with `helm template` and list every image. See [Finding the images a chart needs](user-guide/creating-manifests.md#finding-the-images-a-chart-needs).
 

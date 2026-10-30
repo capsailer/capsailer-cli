@@ -16,6 +16,14 @@ The image is private. Run `docker login <registry>` on the build machine. `build
 
 The `repo` URL is wrong, or that version is not in the repository's `index.yaml`. List versions with `helm search repo <name> --versions` after `helm repo add`.
 
+### `image is built for linux/arm64, not linux/amd64`
+
+The image only exists for another architecture. Build with the matching `--platform`, or pick an image that supports your target.
+
+### `invalid platform`
+
+`--platform` takes `os/arch` or `os/arch/variant`, for example `linux/arm64` or `linux/arm/v7`.
+
 ### `registry URL is required when rewriting image references`
 
 `--rewrite-image-references` needs `--registry-url`.
@@ -83,7 +91,7 @@ Check, in this order:
 
 ### `exec format error` in a pod
 
-The node is not `linux/amd64`. Bundles only contain `linux/amd64` images. See [Limitations](limitations.md#images).
+The node's architecture does not match the bundle. Bundles are `linux/amd64` unless built with `--platform`. Rebuild with `--platform linux/arm64` for ARM nodes. See [Platform](commands/build.md#platform).
 
 ### The built-in registry cannot be pulled from by name
 

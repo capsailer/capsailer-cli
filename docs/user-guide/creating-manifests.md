@@ -59,7 +59,7 @@ Add every image you see to the `images` list. Use `-f your-values.yaml` when you
 ## Tips
 
 - **Pin tags.** Write `nginx:1.25.0`, not `nginx` or `nginx:latest`. A pinned tag gives you the same bundle every time.
-- **Architecture.** Images are downloaded for `linux/amd64` only. See [Limitations](../limitations.md).
+- **Architecture.** Images are downloaded for `linux/amd64` unless you pass `build --platform`. See [Platform](../commands/build.md#platform).
 - **Private images.** `build` reads credentials from `~/.docker/config.json`. Run `docker login <registry>` first. Chart repositories must be reachable without credentials.
 - **Check Docker Hub namespaces.** Some publishers move images. For example, Bitnami images that used to live under `bitnami/` now live under `bitnamilegacy/`, so older Bitnami chart versions point at images that no longer exist. Render the chart and try the images before you build.
 

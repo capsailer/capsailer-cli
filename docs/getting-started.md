@@ -53,6 +53,8 @@ capsailer build --manifest manifest.yaml --output bundle.tar.gz \
 
 The result is one file, `bundle.tar.gz`. It holds the images, the charts and a copy of the manifest.
 
+Images are downloaded for `linux/amd64`. If your cluster runs on ARM, add `--platform linux/arm64`. See [Platform](commands/build.md#platform).
+
 ## 3. Move it across
 
 In a real setup you now copy `bundle.tar.gz` and the `capsailer` binary to the air-gapped side, for example with `scp` or a USB drive. For this guide, stay where you are.
@@ -111,5 +113,5 @@ For a real air-gapped cluster, two things change:
 - [Creating manifests](user-guide/creating-manifests.md)
 - [Air-gapped deployment](user-guide/air-gapped-deployment.md)
 - [Pushing a vendor `docker save` archive](commands/push.md#pushing-a-vendor-docker-save-archive)
-- [Limitations](limitations.md), such as `linux/amd64`-only images
+- [Limitations](limitations.md)
 - [Troubleshooting](troubleshooting.md)

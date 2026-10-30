@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- `build --platform` selects the image platform (default `linux/amd64`, for example `linux/arm64`). Images built for a different single architecture are rejected at build time.
+
 ## 0.4.0 - 2026-10-30
 
 ### Added
