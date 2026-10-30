@@ -1,43 +1,43 @@
 # Command Reference
 
-Capsailer provides several commands for managing container images and Helm charts in air-gapped environments.
-
-## Available Commands
-
 | Command | Description |
 |---------|-------------|
-| `init` | Validate and normalize the manifest |
-| `build` | Download and package images and charts |
-| `registry` | Deploy a standalone Docker registry in a Kubernetes cluster |
-| `push` | Push container images to the registry |
-| `unpack` | Extract bundle and set up local registry |
+| [`init`](init.md) | Check a manifest and show a summary |
+| [`build`](build.md) | Download images and charts into a bundle |
+| [`registry`](registry.md) | Deploy a registry and ChartMuseum in Kubernetes |
+| [`push`](push.md) | Push images (and charts, for the built-in registry) |
+| [`unpack`](unpack.md) | Extract a bundle into the current directory |
 
-## Global Flags
+## Typical Workflow
 
-These flags are available for all commands:
+On a connected machine:
+
+1. `init` to check your manifest
+2. `build` to create the bundle
+
+In the air-gapped environment, either:
+
+- **Registry you already have**: `push --external-registry <host>`, then `helm install` from the charts in the bundle (`unpack` extracts them).
+- **Registry deployed by Capsailer**: `registry`, then `push --namespace <ns>`. Charts are published to ChartMuseum as well.
+
+## Flags
+
+Every command accepts:
 
 | Flag | Description |
 |------|-------------|
-| `--help` | Show help for the command |
-| `--kubeconfig` | Path to the kubeconfig file |
-| `--namespace` | Kubernetes namespace to use |
-| `--verbose` | Enable verbose output |
+| `-h`, `--help` | Show help for the command |
 
-## Command Usage
+The root command also accepts `-v`, `--version`.
 
-Each command has its own set of flags and arguments. You can see the available options for a command by running:
+Other flags belong to individual commands. `--kubeconfig` and `--namespace` exist on `registry` and `push` only. Run `capsailer <command> --help` to see exactly what a command accepts.
+
+## Exit Codes
+
+All commands exit with `0` on success and `1` on any error. The error message is printed to standard output.
+
+## Shell Completion
 
 ```bash
-capsailer [command] --help
+capsailer completion bash > /etc/bash_completion.d/capsailer    # or zsh, fish, powershell
 ```
-
-## Command Workflow
-
-The typical workflow for using Capsailer commands is:
-
-1. `init`: Validate your manifest file
-2. `build`: Build a bundle from the manifest
-3. `registry`: Deploy a registry in the air-gapped environment
-4. `push`: Push artifacts from the bundle to the registry
-
-For more details on each command, see the individual command reference pages. 

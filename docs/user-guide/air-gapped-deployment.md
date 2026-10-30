@@ -4,11 +4,109 @@ This guide explains how to deploy applications in an air-gapped (offline) Kubern
 
 ## Overview
 
-Deploying in an air-gapped environment involves three main steps:
+Deploying in an air-gapped environment involves four steps:
 
-1. Transferring the bundle and Capsailer binary to the air-gapped environment
-2. Setting up a local registry and chart repository
-3. Pushing images and charts from the bundle to the registry
+1. Build a bundle on a connected machine ([Building Bundles](building-bundles.md)).
+2. Transfer the bundle and the `capsailer` binary to the air-gapped side.
+3. Make sure there is a registry the cluster can pull from.
+4. Push the images, then install the charts.
+
+## Choose Your Registry
+
+| | Registry you already have | Registry Capsailer deploys |
+|---|---|---|
+| Typical for | Harbor, Artifactory, Nexus, a shared `registry:2` | A cluster with nothing yet |
+| Set up | Nothing | `capsailer registry` |
+| Push images | `push --external-registry <host>` | `push --namespace <ns>` |
+| Charts | Install from the extracted `.tgz` | Published to ChartMuseum, installed with `helm repo add` |
+| Needs | `capsailer` only | `capsailer`, `kubectl`, a default storage class |
+
+If you already have a registry, use it. It is the simplest setup and has the fewest moving parts.
+
+## Transferring the Bundle
+
+After building your bundle in a connected environment, you need to transfer it to the air-gapped environment:
+
+```bash
+# Copy the bundle and the capsailer binary
+scp capsailer capsailer-bundle.tar.gz user@airgapped:~/
+```
+
+## Setting Up a Registry
+
+### Option A: A registry you already have
+
+Nothing to set up. Make sure the machine you run `capsailer push` on can reach the registry, and you have credentials if it needs them.
+
+### Option B: Let Capsailer deploy one
+
+```bash
+./capsailer registry --namespace my-registry
+```
+
+This deploys a container registry and a ChartMuseum (for Helm charts) in the namespace. See the [registry command](../commands/registry.md) for details, including how nodes pull from it.
+
+## Pushing Artifacts
+
+### To a registry you already have
+
+```bash
+# Check the names first
+./capsailer push --bundle capsailer-bundle.tar.gz --external-registry registry.example.com:5000 --dry-run
+
+# Push
+./capsailer push --bundle capsailer-bundle.tar.gz --external-registry registry.example.com:5000 \
+  --username myuser --password-stdin < password.txt
+```
+
+Charts are not uploaded to external registries. They stay in the bundle:
+
+```bash
+mkdir work && cd work
+../capsailer unpack --file ../capsailer-bundle.tar.gz
+helm install my-release charts/hello-world-0.1.0.tgz
+```
+
+### To the registry Capsailer deployed
+
+```bash
+./capsailer push --bundle capsailer-bundle.tar.gz --namespace my-registry
+```
+
+Images go to the registry. Charts go to ChartMuseum.
+
+### Pushing a Vendor `docker save` Archive
+
+Vendors often ship images as a `docker save` tarball whose image names have no registry (for example `nutanix/nai-api:v2.8.1`). Pass the tarball to `push`, and Capsailer rewrites every name to your registry:
+
+```bash
+# Check the mapping first
+./capsailer push --bundle nai-images.tar --external-registry 10.55.1.16:5000 --dry-run
+
+# Push all images in the archive
+./capsailer push --bundle nai-images.tar --external-registry 10.55.1.16:5000 --username admin --password-stdin < password.txt
+```
+
+See the [push command reference](../commands/push.md#pushing-a-vendor-docker-save-archive) for the rewrite rules.
+
+## Deploying Applications
+
+From the bundle (works with any registry):
+
+```bash
+helm install my-release charts/hello-world-0.1.0.tgz
+```
+
+From the built-in ChartMuseum:
+
+```bash
+kubectl port-forward -n my-registry svc/chartmuseum 8080:8080 &
+helm repo add local-charts http://localhost:8080
+helm repo update
+helm install my-release local-charts/hello-world
+```
+
+If you built with `--rewrite-image-references`, the charts already use images from your registry.
 
 ## Rewriting Image References
 
@@ -24,7 +122,9 @@ This will:
 - Rewrite all image references in Helm charts to use your private registry
 - Package everything into a portable bundle
 
-When you deploy these charts in your air-gapped environment, they will automatically use images from your private registry without requiring any manual modifications.
+When you deploy these charts in your air-gapped environment, they use images from your private registry without manual changes, as long as those images are in the bundle. See [Finding the images a chart needs](creating-manifests.md#finding-the-images-a-chart-needs).
+
+The value for `--registry-url` must be an address your cluster nodes can pull from. If you deploy the registry with `capsailer registry`, see [Pulling from the registry](../commands/registry.md#pulling-from-the-registry).
 
 ### How image names are mapped
 
@@ -128,111 +228,29 @@ spec:
 EOF
 ```
 
-## Transferring the Bundle
-
-After building your bundle in a connected environment, you need to transfer it to the air-gapped environment:
-
-```bash
-# Copy the bundle and the capsailer binary
-scp capsailer capsailer-bundle.tar.gz user@airgapped:~/
-```
-
-## Setting Up a Registry
-
-In the air-gapped environment, you need to set up a local container registry and Helm chart repository:
-
-```bash
-# Deploy a registry in the my-registry namespace
-./capsailer registry --namespace my-registry
-```
-
-This command deploys:
-
-- A Docker registry for container images
-- A ChartMuseum instance for Helm charts
-- Persistent storage for both services (optional)
-
-## Pushing Artifacts
-
-Once the registry is set up, you can push all artifacts from your bundle to the registry:
-
-```bash
-# Push all images and charts from the bundle to the registry
-./capsailer push --bundle capsailer-bundle.tar.gz --namespace my-registry
-```
-
-### Pushing a Vendor `docker save` Archive
-
-Vendors often ship images as a `docker save` tarball whose image names have no registry (for example `nutanix/nai-api:v2.8.1`). Pass the tarball to `push`, and Capsailer rewrites every name to your registry:
-
-```bash
-# Check the mapping first
-./capsailer push --bundle nai-images.tar --external-registry 10.55.1.16:5000 --dry-run
-
-# Push all images in the archive
-./capsailer push --bundle nai-images.tar --external-registry 10.55.1.16:5000 --username admin --password-stdin < password.txt
-```
-
-See the [push command reference](../commands/push.md#pushing-a-vendor-docker-save-archive) for the rewrite rules.
-
-## Deploying Applications
-
-After pushing the artifacts, you can deploy applications using standard Helm commands:
-
-```bash
-# First, add the ChartMuseum as a Helm repository
-kubectl port-forward -n my-registry svc/chartmuseum 8080:8080 &
-helm repo add local-charts http://localhost:8080
-helm repo update
-
-# Now install charts
-helm install my-release local-charts/nginx --values values.yaml
-```
-
-Since the image references in the charts have been rewritten during the build process (if you used the `--rewrite-image-references` flag), the deployed applications will automatically use images from your private registry.
-
-## Registry Options
-
-You can customize the registry deployment:
-
-```bash
-# Deploy with custom settings
-capsailer registry --namespace my-registry --image registry:2.8 --persistent=false
-```
-
 ## Complete Workflow
-
-Here's the complete workflow for air-gapped deployments:
 
 1. **In the connected environment**:
    ```bash
-   # Create a manifest file with your images and charts
    vi manifest.yaml
-   
-   # Validate the manifest
    capsailer init --manifest manifest.yaml
-   
-   # Build the bundle with image reference rewriting
-   capsailer build --manifest manifest.yaml --output capsailer-bundle.tar.gz --rewrite-image-references --registry-url registry.local:5000
+   capsailer build --manifest manifest.yaml --output capsailer-bundle.tar.gz \
+     --rewrite-image-references --registry-url registry.example.com:5000
    ```
 
-2. **Transfer to air-gapped environment**:
+2. **Transfer**:
    ```bash
-   # Copy the bundle and the capsailer binary
    scp capsailer capsailer-bundle.tar.gz user@airgapped:~/
    ```
 
 3. **In the air-gapped environment**:
    ```bash
-   # Deploy a registry
-   ./capsailer registry --namespace my-registry
-   
-   # Push all images from the bundle to the registry
-   ./capsailer push --bundle capsailer-bundle.tar.gz --namespace my-registry
-   
-   # Deploy applications using standard Helm commands
-   kubectl port-forward -n my-registry svc/chartmuseum 8080:8080 &
-   helm repo add local-charts http://localhost:8080
-   helm repo update
-   helm install my-release local-charts/nginx
-   ``` 
+   ./capsailer push --bundle capsailer-bundle.tar.gz --external-registry registry.example.com:5000 --dry-run
+   ./capsailer push --bundle capsailer-bundle.tar.gz --external-registry registry.example.com:5000
+
+   mkdir work && cd work
+   ../capsailer unpack --file ../capsailer-bundle.tar.gz
+   helm install my-release charts/hello-world-0.1.0.tgz
+   ```
+
+If something fails, see [Troubleshooting](../troubleshooting.md).

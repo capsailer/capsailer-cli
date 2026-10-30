@@ -92,10 +92,8 @@ func runRegistry(namespace, image, chartImage string, persistent bool, kubeconfi
 	fmt.Printf("\nRegistry deployed successfully at: %s\n", registryURL)
 	fmt.Printf("ChartMuseum deployed successfully at: chartmuseum.%s.svc.cluster.local:8080\n", namespace)
 	fmt.Println("\nYou can use this registry for your air-gapped deployments.")
-	fmt.Println("To push images to this registry:")
-	fmt.Printf("  docker tag myimage:tag %s/myimage:tag\n", registryURL)
-	fmt.Printf("  docker push %s/myimage:tag\n", registryURL)
-	fmt.Println("\nTo push Helm charts, use the 'capsailer push' command with your bundle.")
+	fmt.Println("To push a bundle and its charts to this registry:")
+	fmt.Printf("  capsailer push --bundle <bundle.tar.gz> --namespace %s\n", namespace)
 
 	return nil
 }
@@ -935,13 +933,19 @@ This registry can be used for air-gapped deployments.`,
 	pushCmd := &cobra.Command{
 		Use:   "push",
 		Short: "Push container images to the registry",
-		Long: `Push container images to the local registry.
-This command tags and pushes Docker images to the registry deployed with 'capsailer registry'.
-You can push a single image, all images from a Capsailer bundle, or every image
-in a plain 'docker save' archive (a .tar with a root manifest.json).
+		Long: `Push container images to a registry.
 
-For a docker save archive, each RepoTag is rewritten to the target registry:
-nutanix/nai-api:v2.8.1 is pushed as <registry>/nutanix/nai-api:v2.8.1.`,
+The registry is either one you already have (--external-registry) or the one
+deployed by 'capsailer registry' (--namespace). Charts are published only to the
+built-in registry's ChartMuseum.
+
+--bundle takes a Capsailer bundle (.tar.gz or directory) or a plain 'docker save'
+archive. In an archive, each RepoTag is rewritten to the target registry:
+nutanix/nai-api:v2.8.1 is pushed as <registry>/nutanix/nai-api:v2.8.1.
+
+--image pushes an image from the local Docker daemon.
+
+Use --dry-run to see the source -> destination names without pushing.`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			// Get flag values
 			image, _ := cmd.Flags().GetString("image")

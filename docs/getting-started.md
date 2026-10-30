@@ -1,90 +1,114 @@
-# Getting Started with Capsailer
+# Getting Started
 
-This guide will help you get started with Capsailer for air-gapped Kubernetes deployments.
+This guide takes you from nothing to an installed Helm chart that uses images from your own registry. It needs no Kubernetes cluster, so you can try it on a laptop. Afterwards you will know how to repeat the steps for a real air-gapped cluster.
 
-## Prerequisites
+## What you need
 
-- Kubernetes cluster (for deployment)
-- Admin access to the cluster
+- The `capsailer` binary. See [Installation](user-guide/installation.md).
+- A registry to push to. For this guide, start a local one with Docker:
 
-## Installation
+  ```bash
+  docker run -d -p 5000:5000 --name registry registry:2
+  ```
 
-### Download Prse-built Binary
+  Any registry works. If you have Harbor or Artifactory, use it instead and replace `localhost:5000` below.
+- `helm`, for the last step only.
 
-You can download pre-built binaries for your platform:
+## 1. Describe what you want
 
-#### Linux (amd64)
-
-```bash
-curl -Lo capsailer.tar.gz https://github.com/capsailer/capsailer-cli/releases/latest/download/capsailer-linux-amd64.tar.gz
-tar -xzf capsailer.tar.gz
-chmod +x capsailer
-```
-
-#### macOS (Intel)
-
-```bash
-curl -Lo capsailer.tar.gz https://github.com/capsailer/capsailer-cli/releases/latest/download/capsailer-darwin-amd64.tar.gz
-tar -xzf capsailer.tar.gz
-chmod +x capsailer
-```
-
-#### macOS (Apple Silicon)
-
-```bash
-curl -Lo capsailer.tar.gz https://github.com/capsailer/capsailer-cli/releases/latest/download/capsailer-darwin-arm64.tar.gz
-tar -xzf capsailer.tar.gz
-chmod +x capsailer
-```
-
-#### Windows
-
-Download from https://github.com/capsailer/capsailer-cli/releases/latest
-
-### Move to PATH
-
-```bash
-sudo mv capsailer /usr/local/bin/
-```
-
-You can find all available releases at: https://github.com/capsailer/capsailer-cli/releases
-
-## Quick Start
-
-### 1. Create a Manifest
-
-Create a manifest file that describes the images and charts you want to include:
+Create `manifest.yaml`:
 
 ```yaml
 images:
-  - nginx:1.25
-  - redis:7.0
+  - nginx:1.16.0
 
 charts:
-  - name: redis
-    repo: https://charts.bitnami.com/bitnami
-    version: 17.11.7
+  - name: hello-world
+    repo: https://helm.github.io/examples
+    version: 0.1.0
 ```
 
-### 2. Build a Bundle
+The chart starts `nginx:1.16.0`, so that image is listed too. A chart only works offline if every image it starts is in the bundle. [Creating Manifests](user-guide/creating-manifests.md#finding-the-images-a-chart-needs) shows how to find them.
+
+Check the file:
 
 ```bash
 capsailer init --manifest manifest.yaml
-capsailer build --manifest manifest.yaml --output capsailer-bundle.tar.gz
 ```
 
-### 3. Deploy in an Air-Gapped Environment
+```
+Manifest is valid. Found 1 images and 1 charts.
+```
+
+## 2. Build the bundle
+
+Run this on a machine with internet access:
 
 ```bash
-# Deploy a registry
-capsailer registry --namespace my-registry
-
-# Push all images from the bundle to the registry
-capsailer push --bundle capsailer-bundle.tar.gz --namespace my-registry
+capsailer build --manifest manifest.yaml --output bundle.tar.gz \
+  --rewrite-image-references --registry-url localhost:5000
 ```
 
-## Next Steps
+`--registry-url` is the address your cluster will pull images from. Capsailer writes it into the charts, so no one has to edit them later.
 
-- Learn more about [creating manifests](user-guide/creating-manifests.md)
-- Explore the [command reference](commands/overview.md)
-- Check out the [examples](examples.md) 
+The result is one file, `bundle.tar.gz`. It holds the images, the charts and a copy of the manifest.
+
+## 3. Move it across
+
+In a real setup you now copy `bundle.tar.gz` and the `capsailer` binary to the air-gapped side, for example with `scp` or a USB drive. For this guide, stay where you are.
+
+## 4. Push the images
+
+First look at what would happen:
+
+```bash
+capsailer push --bundle bundle.tar.gz --external-registry localhost:5000 --dry-run
+```
+
+```
+  nginx:1.16.0 -> localhost:5000/nginx:1.16.0
+Dry run: nothing was pushed
+```
+
+Then push:
+
+```bash
+capsailer push --bundle bundle.tar.gz --external-registry localhost:5000
+```
+
+Check the registry:
+
+```bash
+curl localhost:5000/v2/_catalog
+# {"repositories":["nginx"]}
+```
+
+## 5. Install the chart
+
+Extract the bundle into an empty directory. `unpack` writes to the current directory:
+
+```bash
+mkdir work && cd work
+capsailer unpack --file ../bundle.tar.gz
+
+helm template my-hello charts/hello-world-0.1.0.tgz | grep image:
+#   image: "localhost:5000/nginx:1.16.0"
+
+helm install my-hello charts/hello-world-0.1.0.tgz
+```
+
+The chart asks for `localhost:5000/nginx:1.16.0`, which is the name `push` created. That is the point of Capsailer: the names in the charts and the names in the registry agree without any manual editing.
+
+## Using it for real
+
+For a real air-gapped cluster, two things change:
+
+- **The registry address.** Use `--registry-url` with the address the cluster nodes pull from, not `localhost`. Use the same host (and path, if any) as `--external-registry` when you push. See [How image names are mapped](user-guide/air-gapped-deployment.md#how-image-names-are-mapped).
+- **Where the registry lives.** You can push to a registry you already run, or let Capsailer deploy one in the cluster with `capsailer registry`. The second option also publishes your charts to a ChartMuseum. See [Air-Gapped Deployment](user-guide/air-gapped-deployment.md).
+
+## Next steps
+
+- [Creating manifests](user-guide/creating-manifests.md)
+- [Air-gapped deployment](user-guide/air-gapped-deployment.md)
+- [Pushing a vendor `docker save` archive](commands/push.md#pushing-a-vendor-docker-save-archive)
+- [Troubleshooting](troubleshooting.md)

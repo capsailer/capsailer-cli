@@ -30,9 +30,12 @@ This will generate the static site in the `site` directory.
 
 ## Documentation Structure
 
-- `index.md`: Home page
-- `getting-started.md`: Quick start guide
-- `user-guide/`: Detailed user guides
-- `commands/`: Command reference
-- `examples.md`: Usage examples
-- `contributing.md`: Contribution guidelines 
+- `index.md`: Home page; the problem and how Capsailer solves it
+- `getting-started.md`: Five-minute walkthrough
+- `user-guide/`: Installation, manifests, bundles, air-gapped deployment
+- `commands/`: One page per command
+- `examples.md`: Copy-paste scenarios
+- `troubleshooting.md`: Error messages and fixes
+- `contributing.md`: Contribution guidelines
+
+When you change a flag or a message in the code, update the matching page. The command pages should list exactly what `capsailer <command> --help` shows.

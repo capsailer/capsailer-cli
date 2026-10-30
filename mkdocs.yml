@@ -57,4 +57,5 @@ nav:
       - push: commands/push.md
       - unpack: commands/unpack.md
   - Examples: examples.md
+  - Troubleshooting: troubleshooting.md
   - Contributing: contributing.md 

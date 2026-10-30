@@ -1,66 +1,62 @@
 # build
 
-The `build` command downloads container images and Helm charts and packages them into a portable bundle.
+Downloads container images and Helm charts and packs them into one bundle file. Run it on a machine with internet access.
 
 ## Usage
 
 ```bash
-capsailer build --manifest <manifest-file> --output <output-file>
+capsailer build [--manifest manifest.yaml] [--output capsailer-bundle.tar.gz] [options]
 ```
 
-## Description
+## What It Does
 
-The `build` command performs the following actions:
-
-1. Reads the manifest file
-2. Downloads all container images specified in the manifest
-3. Saves the images as OCI artifacts
-4. Downloads all Helm charts specified in the manifest
-5. Optionally rewrites image references in Helm charts to use a private registry
-6. Packages everything into a single, portable archive file
+1. Reads and validates the manifest.
+2. Pulls every image and saves it as a tar file. Four images are pulled at a time.
+3. Downloads every chart from its Helm repository.
+4. With `--rewrite-image-references`, changes the image names inside each chart to your registry.
+5. Copies values files and the manifest into the bundle.
+6. Writes everything to a `.tar.gz`.
 
 ## Options
 
 | Option | Description |
 |--------|-------------|
-| `--manifest` | Path to the manifest file (required) |
-| `--output` | Path to write the bundle file (required) |
-| `--rewrite-image-references` | Rewrite image references in Helm charts to use a private registry |
-| `--registry-url` | URL of the private registry to use when rewriting image references |
-| `--username` | Username for authentication with private registries |
-| `--password` | Password for authentication with private registries |
-| `--kubeconfig` | Path to the kubeconfig file |
-| `--registry-url` | URL of the registry to use for image pulls |
-| `--skip-tls-verify` | Skip TLS verification when pulling images |
+| `--manifest` | Path to the manifest file (default `manifest.yaml`) |
+| `--output` | Bundle file to write (default `capsailer-bundle.tar.gz`) |
+| `--rewrite-image-references` | Rewrite image names in the charts to use `--registry-url` |
+| `--registry-url` | Registry the cluster will pull from, with an optional path (`registry.local:5000`, `harbor.example.com/nai`). Required with `--rewrite-image-references` |
+
+## Credentials
+
+Images are pulled with the credentials in `~/.docker/config.json`. Run `docker login <registry>` before building if an image is private. Chart repositories must be reachable without credentials.
+
+## How Rewriting Works
+
+The registry host in every image reference found in a chart's `values.yaml` is replaced by `--registry-url`. The repository path and tag are kept, and Docker Hub official images lose their `library/` part:
+
+| In the chart | After rewriting (`--registry-url registry.local:5000`) |
+|---|---|
+| `bitnami/nginx:1.25` | `registry.local:5000/bitnami/nginx:1.25` |
+| `nginx:1.25` | `registry.local:5000/nginx:1.25` |
+| `quay.io/acme/proxy:2.0` | `registry.local:5000/acme/proxy:2.0` |
+
+`capsailer push` uses the same rule, so the names in the charts and the names in the registry agree. Running `build` again on an already rewritten chart changes nothing. Values that are not image references (template expressions, chart repository URLs) are left alone.
+
+Only the chart's top-level `values.yaml` is rewritten. If a chart hard-codes an image in a template, or you set an image in your own values file, you have to point it at your registry yourself.
 
 ## Examples
 
 ```bash
-# Build a bundle from a manifest
-capsailer build --manifest manifest.yaml --output capsailer-bundle.tar.gz
+# Plain bundle
+capsailer build --manifest manifest.yaml --output bundle.tar.gz
 
-# Build a bundle with image reference rewriting
-capsailer build --manifest manifest.yaml --output capsailer-bundle.tar.gz --rewrite-image-references --registry-url registry.local:5000
-
-# Build a bundle with authentication for private registries
-capsailer build --manifest manifest.yaml --output capsailer-bundle.tar.gz --username myuser --password mypassword
-
-# Build a bundle with a specific kubeconfig
-capsailer build --manifest manifest.yaml --output capsailer-bundle.tar.gz --kubeconfig /path/to/kubeconfig
+# Bundle whose charts use your registry
+capsailer build --manifest manifest.yaml --output bundle.tar.gz \
+  --rewrite-image-references --registry-url registry.local:5000
 ```
-
-## Exit Codes
-
-| Code | Description |
-|------|-------------|
-| 0 | Success |
-| 1 | Failed to read manifest |
-| 2 | Failed to download images |
-| 3 | Failed to download charts |
-| 4 | Failed to create bundle |
 
 ## See Also
 
 - [Building Bundles](../user-guide/building-bundles.md)
 - [init](init.md)
-- [push](push.md) 
+- [push](push.md)

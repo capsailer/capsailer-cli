@@ -1,27 +1,38 @@
 # Capsailer
 
-Capsailer is a CLI tool for delivering Kubernetes applications into air-gapped (offline) environments.
+Capsailer gets container images and Helm charts into Kubernetes clusters that have no internet access.
 
-## Overview
+## The problem
 
-Capsailer allows you to define Helm charts and container images, package them into a portable archive, and deploy them into an air-gapped Kubernetes environment by installing a local registry and Helm chart server.
+An air-gapped cluster cannot pull `nginx:1.25` from Docker Hub, and the Helm charts you install still point at those public images. You have to download everything on a connected machine, carry it across, put it in a registry the cluster can reach, and change every image name to match. Doing that by hand is slow and easy to get wrong.
 
-## Features
+## How Capsailer helps
 
-- Download container images and Helm charts from public or private repositories
-- Package everything into a single, portable archive file
-- Deploy the bundle in an air-gapped environment
-- Set up a local container registry and Helm chart repository
-- Self-contained CLI that doesn't require Docker or skopeo for image operations
-- Built-in support for pushing container images and Helm charts without external dependencies
-- Automated chart repository deployment and publishing
+```
+ connected machine                          air-gapped side
+┌──────────────────────┐   copy file    ┌─────────────────────────────────────┐
+│ manifest.yaml        │  ───────────►  │ capsailer push                      │
+│ capsailer build      │  bundle.tar.gz │   images ──► your registry          │
+│  images + charts     │                │   charts ──► ChartMuseum (optional) │
+│  names rewritten     │                │ helm install                        │
+└──────────────────────┘                └─────────────────────────────────────┘
+```
 
-## How It Works
+1. **Build**: list images and charts in a manifest. `capsailer build` downloads them into one bundle file and can rewrite the image names inside the charts to point to your registry.
+2. **Push**: `capsailer push` uploads the images to a registry. Use one you already have (Harbor, Artifactory, `registry:2`), or let `capsailer registry` deploy one in your cluster.
+3. **Install**: run `helm install`. The charts already ask for the names that now exist in your registry.
 
-Capsailer provides an all-in-one solution for air-gapped Kubernetes deployments:
+## Why use it
 
-1. **Bundle Creation**: Package container images and Helm charts into a portable bundle
-2. **Registry Infrastructure**: Deploy a container registry and Helm chart repository
-3. **Push Mechanism**: Upload images and charts without requiring external tools like Docker or skopeo
+- **One binary.** Building bundles and pushing images need no Docker, skopeo or other tools.
+- **Names that match.** `build` and `push` follow one naming rule, so the names in the charts are the names in the registry.
+- **Works with the registry you have.** Push to any registry with `--external-registry`, including with a path prefix like `harbor.example.com:5000/nai`.
+- **Handles vendor tarballs.** A `docker save` file with many images and short names like `nutanix/nai-api:v2.8.1` can be pushed as it is.
+- **Safe to preview.** `--dry-run` prints every `source -> destination` before anything is uploaded.
 
-Unlike other solutions, Capsailer handles both container images and Helm charts natively, without relying on external tools in the air-gapped environment. 
+## Where to go next
+
+- New here? Follow [Getting Started](getting-started.md). It takes five minutes and needs no cluster.
+- Have a vendor tarball? See [Pushing a vendor archive](commands/push.md#pushing-a-vendor-docker-save-archive).
+- Something failed? See [Troubleshooting](troubleshooting.md).
+- Looking for an option? See the [command reference](commands/overview.md).

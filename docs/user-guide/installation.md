@@ -54,48 +54,53 @@ sudo mv capsailer /usr/local/bin/
 
 ## Building from Source
 
-If you prefer to build from source:
+You need Go 1.26 or later.
 
 ```bash
-# Clone the repository
 git clone https://github.com/capsailer/capsailer-cli.git
 cd capsailer-cli
-
-# Build the binary
 go build -o capsailer ./cmd/capsailer
-
-# Add to your PATH
 sudo mv capsailer /usr/local/bin/
 ```
 
-## Prerequisites
+Or install straight from the module proxy:
 
-Capsailer requires:
-
-- Kubernetes cluster (for deployment)
-- Admin access to the cluster
-- Go 1.26 or later (only if building from source)
+```bash
+go install github.com/capsailer/capsailer-cli/cmd/capsailer@latest
+```
 
 ## Verifying Installation
-
-After installation, verify that Capsailer is working correctly:
 
 ```bash
 capsailer --version
 ```
 
-You should see the current version of Capsailer displayed.
+You should see the installed version.
 
-## Environment Setup
+## What Else You Need
 
-Capsailer uses your Kubernetes configuration by default. Make sure your `kubectl` is properly configured to connect to your cluster:
+Capsailer is a single binary. Which other tools you need depends on what you do:
+
+| Task | Needs |
+|------|-------|
+| `init`, `build` | Internet access. Registry credentials are taken from `~/.docker/config.json` |
+| `push --external-registry` | Network access to the registry. No other tools |
+| `registry`, and `push` to the built-in registry | `kubectl`, configured for your cluster |
+| `registry` in an air-gapped cluster | `docker`, only to load the `registry:2` image from a local bundle |
+| `push --image` | A running local Docker daemon (read through its API, the `docker` command is not used) |
+
+If you only push to a registry you already have, the `capsailer` binary is all you need on the air-gapped side.
+
+## Kubernetes Access
+
+Commands that talk to a cluster use `kubectl`, so they use your current context:
 
 ```bash
 kubectl config current-context
 ```
 
-If you need to use a specific kubeconfig file, you can specify it with the `--kubeconfig` flag:
+To use a different kubeconfig, pass `--kubeconfig` to `registry` or `push`:
 
 ```bash
 capsailer registry --kubeconfig /path/to/kubeconfig
-``` 
+```

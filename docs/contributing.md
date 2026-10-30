@@ -1,81 +1,98 @@
 # Contributing
 
-Contributions to Capsailer are welcome! This page provides guidelines for contributing to the project.
+Contributions are welcome. This page covers how to build, test and submit a change.
 
-## Getting Started
+## Development Setup
 
-### Fork and Clone the Repository
+You need Go 1.26 or later.
 
-1. Fork the repository on GitHub
-2. Clone your fork:
 ```bash
-git clone https://github.com/capsailer/capsailer-cli.git
+git clone https://github.com/<your-user>/capsailer-cli.git   # your fork
 cd capsailer-cli
+go mod download
+go build -o capsailer ./cmd/capsailer
 ```
-3. Set up the development environment
-4. Make your changes
-5. Submit a pull request
 
-## Development Environment
+`make build` does the same and writes `bin/capsailer` with the version set.
 
-To set up a development environment:
+## Project Layout
+
+| Path | Purpose |
+|------|---------|
+| `cmd/capsailer/` | The CLI: command definitions and flags |
+| `pkg/build/` | `build`: downloads images and charts, creates the bundle |
+| `pkg/dockerarchive/` | Reads `docker save` archives and pushes images; the naming rule shared with chart rewriting |
+| `pkg/helm/` | Rewrites image references in chart `values.yaml` |
+| `pkg/registry/` | Kubernetes manifests for the built-in registry and ChartMuseum |
+| `pkg/utils/` | Manifest loading, safe bundle extraction, progress bars |
+| `docs/` | This documentation |
+| `examples/` | Sample manifest and values file |
+
+## Tests
 
 ```bash
-# Clone the repository
-git clone https://github.com/capsailer/capsailer-cli.git
-cd capsailer
+go test ./...            # all tests
+go test -race ./...      # with the race detector
+```
 
-# Install dependencies
-go mod download
+Tests start an in-memory registry, so they need no network or cluster.
 
-# Build the binary
-go build -o capsailer ./cmd/capsailer
+To try a change by hand against a real registry without Docker, build the test registry from go-containerregistry and run it:
+
+```bash
+go build -o /tmp/registry github.com/google/go-containerregistry/cmd/registry
+/tmp/registry &                       # listens on localhost:1338
+./capsailer push --bundle bundle.tar.gz --external-registry localhost:1338
 ```
 
 ## Code Style
 
-Please follow these code style guidelines:
-
-- Use `gofmt` to format your code
-- Write comments for exported functions and types
-- Follow the [Go Code Review Comments](https://github.com/golang/go/wiki/CodeReviewComments)
-- Add tests for new functionality
-
-## Testing
-
-Before submitting a pull request, make sure your changes pass all tests:
+Before you open a pull request, run:
 
 ```bash
-go test ./...
+gofmt -l .                                              # must print nothing
+go vet ./...
+go run honnef.co/go/tools/cmd/staticcheck@latest ./...
+go run golang.org/x/vuln/cmd/govulncheck@latest ./...
 ```
+
+CI runs the same checks and fails on unformatted code.
+
+- Write comments for exported functions and types.
+- Follow the [Go Code Review Comments](https://github.com/golang/go/wiki/CodeReviewComments).
+- Add tests for new behavior.
+
+## Documentation
+
+If you change a flag, an error message or a behavior, update the docs in the same pull request. Check the command's page under `docs/commands/` and the README. To preview:
+
+```bash
+pip install -r requirements.txt
+mkdocs serve
+```
+
+Add a line to [`CHANGELOG.md`](https://github.com/capsailer/capsailer-cli/blob/main/CHANGELOG.md) for changes users will notice.
 
 ## Pull Requests
 
-When submitting a pull request:
+1. Make sure tests and checks pass.
+2. Update documentation.
+3. Describe the change and why you made it.
+4. Reference related issues.
 
-1. Make sure your code passes all tests
-2. Update documentation if necessary
-3. Add a clear description of the changes
-4. Reference any related issues
+## Releases
+
+A release is created by pushing a tag that starts with `v`, for example `v0.4.0`. CI builds the binaries for Linux, macOS and Windows, sets the version from the tag, and publishes a GitHub release.
 
 ## Issues
 
-When reporting issues, please include:
+Please include:
 
-- A clear description of the problem
-- Steps to reproduce the issue
-- Expected behavior
-- Actual behavior
-- Version information (Go version, OS, etc.)
-
-## Feature Requests
-
-Feature requests are welcome. Please provide:
-
-- A clear description of the feature
-- Use cases for the feature
-- Any relevant examples or mockups
+- What you did, with the command and its output
+- What you expected
+- What happened instead
+- `capsailer --version` and your OS
 
 ## License
 
-By contributing to Capsailer, you agree that your contributions will be licensed under the project's [Apache License 2.0](https://github.com/capsailer/capsailer-cli/blob/main/LICENSE). 
+By contributing, you agree that your contributions are licensed under the project's [Apache License 2.0](https://github.com/capsailer/capsailer-cli/blob/main/LICENSE).

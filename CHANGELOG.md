@@ -1,0 +1,37 @@
+# Changelog
+
+## Unreleased (0.4.0)
+
+### Added
+
+- `push --plain-http` to contact a registry over HTTP.
+- `push --password-stdin` and the `CAPSAILER_PASSWORD` environment variable, so the password stays out of the process list and shell history. `--password` still works and prints a warning.
+- `push --jobs N` to push several images at once.
+- `push` accepts gzip-compressed `docker save` archives.
+- `capsailer --version` prints the version and build time set at build time.
+- Troubleshooting page, changelog and a working example manifest.
+
+### Changed
+
+- **`push --image` keeps the full repository path** and reads the image from the local Docker daemon through its API. Before, `nutanix/nai-api:v2` was pushed as `<registry>/nai-api:v2`; now it is `<registry>/nutanix/nai-api:v2`. This matches bundle pushes. The `docker` command is no longer used, and `docker login` is no longer run.
+- `build --rewrite-image-references` and `push` use one naming rule, so the names in rewritten charts are the names that exist in the registry. Before, rewriting kept only the last path segment (`bitnami/nginx` became `<registry>/nginx`), while `push` kept the full path.
+- Runtime errors no longer print the usage text.
+- CI fails on unformatted code, and runs staticcheck and govulncheck.
+
+### Fixed
+
+- `unpack` and `push` refuse bundle entries that would be written outside the target directory.
+- Chart image rewriting no longer shells out to `tar`.
+
+## 0.3.0
+
+### Added
+
+- `push --bundle` accepts a plain `docker save` archive, including archives with several images and short names such as `nutanix/nai-api:v2.8.1`. Every `RepoTag` is rewritten to a fully qualified name on the target registry.
+- `push --dry-run`, `--target-prefix`, `--keep-source-registry` and `--skip-tls-verify`.
+- Registry paths in `--external-registry` (for example `harbor.test.com:5000/nai`).
+
+### Changed
+
+- Go 1.26, updated dependencies and GitHub Actions.
+- Removed unused code.

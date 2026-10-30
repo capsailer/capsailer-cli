@@ -1,0 +1,7 @@
+# Example values file for the hello-world chart.
+# Reference it from the manifest with: valuesFile: examples/hello-values.yaml
+replicaCount: 2
+
+service:
+  type: ClusterIP
+  port: 80

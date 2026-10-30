@@ -5,22 +5,29 @@ The `push` command uploads container images and Helm charts from a bundle to a r
 ## Usage
 
 ```bash
-capsailer push --bundle <bundle-file> [options]
+capsailer push --bundle <bundle-or-archive> [--external-registry <host>] [options]
+capsailer push --image <image> [--external-registry <host>] [options]
 ```
 
-## Description
+## What Gets Pushed Where
 
-The `push` command performs the following actions:
+`--bundle` accepts:
 
-1. Finds the registry service in the specified namespace (or uses the provided external registry)
-2. Sets up a Helm chart repository if needed (for internal registry only)
-3. Loads images from the bundle without requiring Docker or skopeo
-4. Pushes images directly to the registry using built-in container registry library
-5. Publishes Helm charts to the chart repository using direct HTTP API calls (for internal registry only)
+- a Capsailer bundle (`.tar.gz`, or an unpacked directory)
+- a plain `docker save` archive (`.tar` or `.tar.gz`), such as the image tarballs vendors ship. See [Pushing a vendor archive](#pushing-a-vendor-docker-save-archive)
 
-Unlike many similar tools, Capsailer doesn't rely on external dependencies like Docker or skopeo to push images and charts, making it truly self-contained and perfect for air-gapped environments.
+The destination is one of:
 
-`--bundle` also accepts a plain `docker save` archive, such as the image bundles vendors ship. See [Pushing a vendor `docker save` archive](#pushing-a-vendor-docker-save-archive).
+| Destination | How to select | Images | Charts |
+|-------------|---------------|--------|--------|
+| A registry you already have | `--external-registry <host[/path]>` | Pushed | Not pushed. Install from the extracted `.tgz` (`unpack`) |
+| The registry from `capsailer registry` | `--namespace <ns>` (default `capsailer-registry`) | Pushed through a temporary `kubectl port-forward` | Published to ChartMuseum |
+
+Pushing to an external registry needs only the `capsailer` binary. Pushing to the built-in registry needs `kubectl`.
+
+Images are uploaded directly with a built-in registry client. No Docker or skopeo is involved.
+
+Credentials come from `--username` with `--password-stdin`, or from `~/.docker/config.json` (for example after `docker login`).
 
 ## Options
 

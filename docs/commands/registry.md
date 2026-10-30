@@ -1,60 +1,52 @@
 # registry
 
-The `registry` command deploys a standalone Docker registry and Helm chart repository in a Kubernetes cluster.
+Deploys a container registry and a ChartMuseum (a Helm chart repository) in a Kubernetes cluster. Skip this command if you already have a registry. In that case use `push --external-registry`.
 
 ## Usage
 
 ```bash
-capsailer registry [options]
+capsailer registry [--namespace capsailer-registry] [options]
 ```
 
-## Description
+`kubectl` must be installed and configured for the cluster.
 
-The `registry` command deploys:
+## What It Deploys
 
-1. A Docker registry for container images
-2. A ChartMuseum instance for Helm charts
-3. Persistent storage for both services (optional)
+In the namespace you choose (created if missing):
 
-This provides a simple way to set up a local registry for your air-gapped deployments.
+| Resource | Details |
+|----------|---------|
+| `registry` | Deployment and ClusterIP service on port 5000, from `registry:2` |
+| `chartmuseum` | Deployment and ClusterIP service on port 8080, from `ghcr.io/helm/chartmuseum:v0.15.0` |
+| Storage | Two 10Gi PersistentVolumeClaims using the cluster's default storage class, or `emptyDir` with `--persistent=false` |
+
+Both services are plain HTTP without authentication and are reachable inside the cluster only. `capsailer push` reaches them through a temporary `kubectl port-forward`.
 
 ## Options
 
 | Option | Description |
 |--------|-------------|
-| `--namespace` | Kubernetes namespace to deploy the registry in (default: `default`) |
-| `--image` | Docker image to use for the registry (default: `registry:2`) |
-| `--persistent` | Whether to use persistent storage (default: `true`) |
-| `--storage-class` | Storage class to use for persistent volumes |
-| `--storage-size` | Size of the persistent volumes (default: `10Gi`) |
+| `--namespace` | Namespace to deploy into (default `capsailer-registry`) |
+| `--image` | Registry image (default `registry:2`) |
+| `--chartmuseum-image` | ChartMuseum image (default `ghcr.io/helm/chartmuseum:v0.15.0`) |
+| `--persistent` | Use persistent volumes (default `true`). Use `--persistent=false` for throw-away data |
 | `--kubeconfig` | Path to the kubeconfig file |
-| `--port` | Port to expose the registry on (default: `5000`) |
-| `--chart-port` | Port to expose the chart repository on (default: `8080`) |
+
+## Without Internet Access
+
+If the cluster cannot pull `registry:2` and `ghcr.io/helm/chartmuseum`, make the images available on the nodes first, for example by listing them in a manifest, building a bundle and loading them on the nodes, or by using `--image` and `--chartmuseum-image` with images from a registry the cluster can reach. When a `images/registry_2.tar` file is found in the current directory (after `unpack`), `registry` tries to load it with `docker load`, which only helps single-node clusters that share the Docker daemon, such as kind or minikube.
+
+## Pulling From the Registry
+
+The registry has no TLS, so your container runtime must be allowed to pull from it over HTTP (an "insecure registry" setting in containerd or CRI-O). The `--registry-url` you build with must be an address the nodes can resolve and reach. The in-cluster service name works for pods, but node runtimes do not use cluster DNS, so most setups use the service's ClusterIP or a NodePort.
 
 ## Examples
 
 ```bash
-# Deploy a registry with default settings
-capsailer registry
-
-# Deploy a registry in a specific namespace
 capsailer registry --namespace my-registry
-
-# Deploy a registry with custom settings
-capsailer registry --namespace my-registry --image registry:2.8 --persistent=false
-
-# Deploy a registry with a specific kubeconfig
+capsailer registry --namespace my-registry --persistent=false
 capsailer registry --kubeconfig /path/to/kubeconfig
 ```
-
-## Exit Codes
-
-| Code | Description |
-|------|-------------|
-| 0 | Success |
-| 1 | Failed to create namespace |
-| 2 | Failed to deploy registry |
-| 3 | Failed to deploy chart repository |
 
 ## See Also
 
