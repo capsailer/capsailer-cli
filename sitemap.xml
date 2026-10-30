@@ -1,67 +1,67 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
     <url>
-         <loc>https://capsailer.github.io/capsailer-cli/</loc>
+         <loc>https://docs.capsailer.dev/</loc>
          <lastmod>2026-10-30</lastmod>
     </url>
     <url>
-         <loc>https://capsailer.github.io/capsailer-cli/contributing/</loc>
+         <loc>https://docs.capsailer.dev/contributing/</loc>
          <lastmod>2026-10-30</lastmod>
     </url>
     <url>
-         <loc>https://capsailer.github.io/capsailer-cli/examples/</loc>
+         <loc>https://docs.capsailer.dev/examples/</loc>
          <lastmod>2026-10-30</lastmod>
     </url>
     <url>
-         <loc>https://capsailer.github.io/capsailer-cli/getting-started/</loc>
+         <loc>https://docs.capsailer.dev/getting-started/</loc>
          <lastmod>2026-10-30</lastmod>
     </url>
     <url>
-         <loc>https://capsailer.github.io/capsailer-cli/limitations/</loc>
+         <loc>https://docs.capsailer.dev/limitations/</loc>
          <lastmod>2026-10-30</lastmod>
     </url>
     <url>
-         <loc>https://capsailer.github.io/capsailer-cli/troubleshooting/</loc>
+         <loc>https://docs.capsailer.dev/troubleshooting/</loc>
          <lastmod>2026-10-30</lastmod>
     </url>
     <url>
-         <loc>https://capsailer.github.io/capsailer-cli/commands/build/</loc>
+         <loc>https://docs.capsailer.dev/commands/build/</loc>
          <lastmod>2026-10-30</lastmod>
     </url>
     <url>
-         <loc>https://capsailer.github.io/capsailer-cli/commands/init/</loc>
+         <loc>https://docs.capsailer.dev/commands/init/</loc>
          <lastmod>2026-10-30</lastmod>
     </url>
     <url>
-         <loc>https://capsailer.github.io/capsailer-cli/commands/overview/</loc>
+         <loc>https://docs.capsailer.dev/commands/overview/</loc>
          <lastmod>2026-10-30</lastmod>
     </url>
     <url>
-         <loc>https://capsailer.github.io/capsailer-cli/commands/push/</loc>
+         <loc>https://docs.capsailer.dev/commands/push/</loc>
          <lastmod>2026-10-30</lastmod>
     </url>
     <url>
-         <loc>https://capsailer.github.io/capsailer-cli/commands/registry/</loc>
+         <loc>https://docs.capsailer.dev/commands/registry/</loc>
          <lastmod>2026-10-30</lastmod>
     </url>
     <url>
-         <loc>https://capsailer.github.io/capsailer-cli/commands/unpack/</loc>
+         <loc>https://docs.capsailer.dev/commands/unpack/</loc>
          <lastmod>2026-10-30</lastmod>
     </url>
     <url>
-         <loc>https://capsailer.github.io/capsailer-cli/user-guide/air-gapped-deployment/</loc>
+         <loc>https://docs.capsailer.dev/user-guide/air-gapped-deployment/</loc>
          <lastmod>2026-10-30</lastmod>
     </url>
     <url>
-         <loc>https://capsailer.github.io/capsailer-cli/user-guide/building-bundles/</loc>
+         <loc>https://docs.capsailer.dev/user-guide/building-bundles/</loc>
          <lastmod>2026-10-30</lastmod>
     </url>
     <url>
-         <loc>https://capsailer.github.io/capsailer-cli/user-guide/creating-manifests/</loc>
+         <loc>https://docs.capsailer.dev/user-guide/creating-manifests/</loc>
          <lastmod>2026-10-30</lastmod>
     </url>
     <url>
-         <loc>https://capsailer.github.io/capsailer-cli/user-guide/installation/</loc>
+         <loc>https://docs.capsailer.dev/user-guide/installation/</loc>
          <lastmod>2026-10-30</lastmod>
     </url>
 </urlset>
