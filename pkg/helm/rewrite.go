@@ -1,12 +1,15 @@
 package helm
 
 import (
+	"archive/tar"
+	"compress/gzip"
 	"fmt"
+	"io"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 
+	"github.com/capsailer/capsailer-cli/pkg/utils"
 	"gopkg.in/yaml.v3"
 )
 
@@ -17,16 +20,14 @@ func RewriteImageReferences(chartPath, registryURL string) error {
 	if err != nil {
 		return fmt.Errorf("failed to create temp directory: %w", err)
 	}
-	defer os.RemoveAll(tempDir)
+	defer func() { _ = os.RemoveAll(tempDir) }()
 
 	// Extract the chart to the temp directory
-	if err := os.MkdirAll(tempDir, 0755); err != nil {
-		return fmt.Errorf("failed to create temp directory: %w", err)
-	}
-
-	// Extract the chart using tar command
-	cmd := exec.Command("tar", "-xzf", chartPath, "-C", tempDir)
-	if err := cmd.Run(); err != nil {
+	if err := utils.NewUnpacker(utils.UnpackOptions{
+		BundlePath: chartPath,
+		OutputDir:  tempDir,
+		Quiet:      true,
+	}).Unpack(); err != nil {
 		return fmt.Errorf("failed to extract chart: %w", err)
 	}
 
@@ -69,26 +70,96 @@ func RewriteImageReferences(chartPath, registryURL string) error {
 		return fmt.Errorf("failed to write values.yaml: %w", err)
 	}
 
-	// Create a new chart archive
-	outputTempFile, err := os.CreateTemp("", "chart-*.tgz")
+	// Create the new archive next to the original so the final rename stays on
+	// one filesystem.
+	outputTempFile, err := os.CreateTemp(filepath.Dir(chartPath), ".chart-*.tgz")
 	if err != nil {
 		return fmt.Errorf("failed to create temp file: %w", err)
 	}
-	outputTempFile.Close()
 	outputPath := outputTempFile.Name()
+	if err := outputTempFile.Close(); err != nil {
+		_ = os.Remove(outputPath)
+		return fmt.Errorf("failed to close temp file: %w", err)
+	}
 
-	// Create the archive using tar command
-	cmd = exec.Command("tar", "-czf", outputPath, "-C", tempDir, dirs[0].Name())
-	if err := cmd.Run(); err != nil {
+	if err := packChart(chartDir, dirs[0].Name(), outputPath); err != nil {
+		_ = os.Remove(outputPath)
 		return fmt.Errorf("failed to create chart archive: %w", err)
 	}
 
 	// Replace the original chart
 	if err := os.Rename(outputPath, chartPath); err != nil {
+		_ = os.Remove(outputPath)
 		return fmt.Errorf("failed to replace original chart: %w", err)
 	}
 
 	return nil
+}
+
+// packChart writes the chart directory dir to a .tgz at outputPath, with every
+// entry below the top-level directory rootName as Helm expects.
+func packChart(dir, rootName, outputPath string) (err error) {
+	out, err := os.Create(outputPath)
+	if err != nil {
+		return err
+	}
+	defer func() {
+		if closeErr := out.Close(); closeErr != nil && err == nil {
+			err = closeErr
+		}
+	}()
+
+	gw := gzip.NewWriter(out)
+	tw := tar.NewWriter(gw)
+
+	walkErr := filepath.Walk(dir, func(p string, info os.FileInfo, err error) error {
+		if err != nil {
+			return err
+		}
+		// Charts hold regular files and directories only.
+		if !info.Mode().IsRegular() && !info.IsDir() {
+			return nil
+		}
+
+		rel, err := filepath.Rel(dir, p)
+		if err != nil {
+			return err
+		}
+		name := rootName
+		if rel != "." {
+			name = rootName + "/" + filepath.ToSlash(rel)
+		}
+
+		header, err := tar.FileInfoHeader(info, "")
+		if err != nil {
+			return err
+		}
+		header.Name = name
+		if info.IsDir() {
+			header.Name += "/"
+		}
+		if err := tw.WriteHeader(header); err != nil {
+			return err
+		}
+		if info.IsDir() {
+			return nil
+		}
+
+		f, err := os.Open(p)
+		if err != nil {
+			return err
+		}
+		defer func() { _ = f.Close() }()
+		_, err = io.Copy(tw, f)
+		return err
+	})
+	if walkErr != nil {
+		return walkErr
+	}
+	if err := tw.Close(); err != nil {
+		return err
+	}
+	return gw.Close()
 }
 
 // rewriteImageReferencesInValues rewrites image references in values map

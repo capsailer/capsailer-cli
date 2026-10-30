@@ -15,6 +15,7 @@ import (
 
 	"github.com/capsailer/capsailer-cli/pkg/dockerarchive"
 	"github.com/capsailer/capsailer-cli/pkg/registry"
+	"github.com/capsailer/capsailer-cli/pkg/utils"
 	"github.com/google/go-containerregistry/pkg/authn"
 	"github.com/spf13/cobra"
 )
@@ -388,10 +389,7 @@ func pushImagesFromBundle(bundlePath, registryURL string, po pushOptions) error 
 		fmt.Printf("Extracting bundle to %s...\n", tempDir)
 
 		// Extract the bundle
-		extractCmd := exec.Command("tar", "-xf", bundlePath, "-C", tempDir)
-		extractCmd.Stdout = os.Stdout
-		extractCmd.Stderr = os.Stderr
-		if err := extractCmd.Run(); err != nil {
+		if err := extractBundle(bundlePath, tempDir); err != nil {
 			return fmt.Errorf("failed to extract bundle: %w", err)
 		}
 
@@ -487,6 +485,16 @@ func legacyTargetRef(imageTar, registryURL string) string {
 	return fmt.Sprintf("%s/%s", registryURL, repoPath)
 }
 
+// extractBundle unpacks a .tar or .tar.gz bundle into dir. Entries that would
+// land outside dir are rejected.
+func extractBundle(bundlePath, dir string) error {
+	return utils.NewUnpacker(utils.UnpackOptions{
+		BundlePath: bundlePath,
+		OutputDir:  dir,
+		Quiet:      true,
+	}).Unpack()
+}
+
 // checkCommandAvailable checks if a command is available in the PATH
 func checkCommandAvailable(cmd string) bool {
 	_, err := exec.LookPath(cmd)
@@ -515,10 +523,7 @@ func publishChartsFromBundle(bundlePath, namespace, kubeconfigPath string) error
 		// But handle the case if this function is called independently
 
 		// Extract the bundle
-		extractCmd := exec.Command("tar", "-xf", bundlePath, "-C", tempDir)
-		extractCmd.Stdout = os.Stdout
-		extractCmd.Stderr = os.Stderr
-		if err := extractCmd.Run(); err != nil {
+		if err := extractBundle(bundlePath, tempDir); err != nil {
 			return fmt.Errorf("failed to extract bundle: %w", err)
 		}
 
