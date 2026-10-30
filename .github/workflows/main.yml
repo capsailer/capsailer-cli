@@ -203,7 +203,8 @@ jobs:
           GOOS: ${{ matrix.goos }}
           GOARCH: ${{ matrix.goarch }}
         run: |
-          go build -v -trimpath -ldflags "-X main.Version=${GITHUB_REF_NAME#v}" -o ${{ matrix.binary_name }} ./cmd/capsailer
+          BUILD_TIME="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          go build -v -trimpath -ldflags "-X main.Version=${GITHUB_REF_NAME#v} -X main.BuildTime=${BUILD_TIME}" -o ${{ matrix.binary_name }} ./cmd/capsailer
       
       - name: Upload Binary Artifact
         uses: actions/upload-artifact@v7
