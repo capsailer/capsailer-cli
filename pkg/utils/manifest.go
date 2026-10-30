@@ -13,11 +13,3 @@ type Chart struct {
 	Version    string `yaml:"version"`
 	ValuesFile string `yaml:"valuesFile,omitempty"`
 }
-
-// NewManifest creates a new empty manifest
-func NewManifest() *Manifest {
-	return &Manifest{
-		Images: []string{},
-		Charts: []Chart{},
-	}
-}

@@ -62,17 +62,3 @@ func validateManifest(manifest *Manifest) error {
 
 	return nil
 }
-
-// SaveManifest writes a manifest to a file
-func SaveManifest(manifest *Manifest, filePath string) error {
-	data, err := yaml.Marshal(manifest)
-	if err != nil {
-		return fmt.Errorf("failed to marshal manifest to YAML: %w", err)
-	}
-
-	if err := os.WriteFile(filePath, data, 0644); err != nil {
-		return fmt.Errorf("failed to write manifest file: %w", err)
-	}
-
-	return nil
-}

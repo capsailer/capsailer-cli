@@ -47,7 +47,7 @@ For Windows, download from the [releases page](https://github.com/capsailer/caps
 ```bash
 git clone https://github.com/capsailer/capsailer-cli.git
 cd capsailer
-go build -o capsailer cmd/capsailer/main.go
+go build -o capsailer ./cmd/capsailer
 ```
 
 ## Quick Start

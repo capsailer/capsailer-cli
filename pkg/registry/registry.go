@@ -9,11 +9,11 @@ import (
 
 // RegistryOptions defines options for the registry
 type RegistryOptions struct {
-	Namespace      string
-	RegistryImage  string
+	Namespace        string
+	RegistryImage    string
 	ChartMuseumImage string
-	PersistentPV   bool
-	KubeconfigPath string
+	PersistentPV     bool
+	KubeconfigPath   string
 }
 
 // DefaultRegistryOptions returns default registry options
@@ -91,7 +91,7 @@ func createRegistryManifest(opts RegistryOptions) (string, error) {
 	var volumeSection string
 	var volumeMountSection string
 	var chartVolumeMountSection string
-	
+
 	if opts.PersistentPV {
 		volumeSection = fmt.Sprintf(`
 ---
@@ -125,7 +125,7 @@ spec:
         - name: registry-data
           persistentVolumeClaim:
             claimName: registry-data`
-            
+
 		chartVolumeMountSection = `
       volumes:
         - name: chartmuseum-data

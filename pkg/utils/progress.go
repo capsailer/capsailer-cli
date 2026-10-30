@@ -12,9 +12,8 @@ import (
 
 // ProgressTracker manages progress bars for different operations
 type ProgressTracker struct {
-	mu    sync.Mutex
-	bars  map[string]*progressbar.ProgressBar
-	total int64
+	mu   sync.Mutex
+	bars map[string]*progressbar.ProgressBar
 }
 
 // NewProgressTracker creates a new progress tracker

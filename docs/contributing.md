@@ -29,7 +29,7 @@ cd capsailer
 go mod download
 
 # Build the binary
-go build -o capsailer cmd/capsailer/main.go
+go build -o capsailer ./cmd/capsailer
 ```
 
 ## Code Style

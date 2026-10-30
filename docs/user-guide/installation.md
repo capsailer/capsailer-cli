@@ -62,7 +62,7 @@ git clone https://github.com/capsailer/capsailer-cli.git
 cd capsailer-cli
 
 # Build the binary
-go build -o capsailer cmd/capsailer/main.go
+go build -o capsailer ./cmd/capsailer
 
 # Add to your PATH
 sudo mv capsailer /usr/local/bin/
@@ -74,7 +74,7 @@ Capsailer requires:
 
 - Kubernetes cluster (for deployment)
 - Admin access to the cluster
-- Go 1.20 or later (only if building from source)
+- Go 1.26 or later (only if building from source)
 
 ## Verifying Installation
 

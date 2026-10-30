@@ -14,12 +14,12 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
 
     - name: Set up Go
-      uses: actions/setup-go@v5
+      uses: actions/setup-go@v7
       with:
-        go-version: '1.21'
+        go-version-file: go.mod
         cache: true
 
     - name: Install Dependencies
@@ -34,7 +34,7 @@ jobs:
       run: go test -v ./...
 
     - name: Upload binary
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v7
       with:
         name: capsailer-linux-amd64-build
         path: capsailer
@@ -45,12 +45,12 @@ jobs:
     needs: build
 
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
 
     - name: Set up Go
-      uses: actions/setup-go@v5
+      uses: actions/setup-go@v7
       with:
-        go-version: '1.21'
+        go-version-file: go.mod
         cache: true
 
     - name: Install Dependencies
@@ -62,10 +62,10 @@ jobs:
         chmod +x capsailer
 
     - name: Set up KinD cluster
-      uses: helm/kind-action@v1.8.0
+      uses: helm/kind-action@v1.15.1
       with:
         cluster_name: "kind"
-        version: "v0.20.0"
+        version: "v0.33.0"
 
     - name: Create Test Manifest
       run: |
@@ -120,12 +120,12 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
 
     - name: Set up Go
-      uses: actions/setup-go@v5
+      uses: actions/setup-go@v7
       with:
-        go-version: '1.21'
+        go-version-file: go.mod
         cache: true
 
     - name: Install golangci-lint
@@ -170,12 +170,12 @@ jobs:
             asset_name: capsailer-windows-amd64.exe
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       
       - name: Set up Go
-        uses: actions/setup-go@v5
+        uses: actions/setup-go@v7
         with:
-          go-version: '1.21'
+          go-version-file: go.mod
           cache: true
       
       - name: Build Binary
@@ -186,7 +186,7 @@ jobs:
           go build -v -o ${{ matrix.binary_name }} cmd/capsailer/main.go cmd/capsailer/commands.go
       
       - name: Upload Binary Artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.asset_name }}-release
           path: ${{ matrix.binary_name }}
@@ -206,7 +206,7 @@ jobs:
           echo "COMPRESSED_FILE=${{ matrix.asset_name }}.zip" >> $GITHUB_ENV
       
       - name: Upload Compressed Binary
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.asset_name }}-compressed
           path: ${{ env.COMPRESSED_FILE }}
@@ -221,10 +221,10 @@ jobs:
     
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
       
       - name: Download All Artifacts
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           path: artifacts
           pattern: "*-compressed"
@@ -236,7 +236,7 @@ jobs:
           ls -la ./artifacts
       
       - name: Create GitHub Release
-        uses: softprops/action-gh-release@v1
+        uses: softprops/action-gh-release@v3
         with:
           files: |
             artifacts/*.tar.gz
