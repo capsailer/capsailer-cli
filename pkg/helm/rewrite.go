@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/capsailer/capsailer-cli/pkg/dockerarchive"
 	"github.com/capsailer/capsailer-cli/pkg/utils"
 	"gopkg.in/yaml.v3"
 )
@@ -162,40 +163,55 @@ func packChart(dir, rootName, outputPath string) (err error) {
 	return gw.Close()
 }
 
-// rewriteImageReferencesInValues rewrites image references in values map
-func rewriteImageReferencesInValues(data map[string]interface{}, registryURL string) {
-	// Check if this is an image configuration section with registry and repository fields
-	if _, hasRegistry := data["registry"].(string); hasRegistry {
-		if repository, hasRepo := data["repository"].(string); hasRepo && repository != "" {
-			// We found both registry and repository fields
-			// Update the registry field to our private registry
-			data["registry"] = registryURL
+// imageNaming is the naming rule shared with 'capsailer push', so the images a
+// bundle pushes are found under the names the rewritten charts ask for.
+var imageNaming = dockerarchive.RemapOptions{OmitLibraryNamespace: true}
 
-			// If the repository includes a path (e.g., bitnami/nginx), keep only the image name
-			if strings.Contains(repository, "/") {
-				parts := strings.Split(repository, "/")
-				data["repository"] = parts[len(parts)-1]
+// rewriteImageReferencesInValues rewrites image references in values map.
+//
+// Each reference moves to registryURL and keeps its repository path and tag:
+//
+//	bitnami/nginx:1.25        -> <registry>/bitnami/nginx:1.25
+//	quay.io/acme/proxy:2.0    -> <registry>/acme/proxy:2.0
+//	nginx:1.25                -> <registry>/nginx:1.25
+//
+// Values that are not valid image references, such as template expressions or
+// chart repository URLs, are left unchanged.
+func rewriteImageReferencesInValues(data map[string]interface{}, registryURL string) {
+	registry := dockerarchive.TrimRegistryURL(registryURL)
+
+	// Charts such as Bitnami's split an image into registry and repository fields
+	// and join them as <registry>/<repository>:<tag>.
+	if registryField, hasRegistry := data["registry"].(string); hasRegistry {
+		if repository, hasRepo := data["repository"].(string); hasRepo && repository != "" {
+			if registryField == registry {
+				return // already rewritten
 			}
 
-			return
+			ref := repository
+			if registryField != "" {
+				ref = registryField + "/" + repository
+			}
+			if path, ok := dockerarchive.RepositoryPath(ref, imageNaming); ok {
+				data["registry"] = registry
+				data["repository"] = path
+				return
+			}
 		}
 	}
 
 	// Check for standalone repository fields
-	repoFields := []string{"repository", "image"}
-	for _, field := range repoFields {
-		if repo, ok := data[field]; ok {
-			if repoStr, isStr := repo.(string); isStr && repoStr != "" {
-				// Don't rewrite if it's already using our registry
-				if !strings.HasPrefix(repoStr, registryURL) {
-					// Extract the image name without registry
-					parts := strings.Split(repoStr, "/")
-					imageName := parts[len(parts)-1]
-
-					// Rewrite to use our registry
-					data[field] = fmt.Sprintf("%s/%s", registryURL, imageName)
-				}
-			}
+	for _, field := range []string{"repository", "image"} {
+		repoStr, isStr := data[field].(string)
+		if !isStr || repoStr == "" {
+			continue
+		}
+		// Don't rewrite if it's already using our registry
+		if strings.HasPrefix(repoStr, registry+"/") {
+			continue
+		}
+		if remapped, ok := dockerarchive.RemapImageReference(repoStr, registry, imageNaming); ok {
+			data[field] = remapped
 		}
 	}
 

@@ -66,6 +66,21 @@ type Skipped struct {
 	Index  int
 	Source string
 	Reason string
+	// Conflict marks a tag that would overwrite another one at the same
+	// destination. It makes PushArchive fail instead of silently dropping an
+	// image.
+	Conflict bool
+}
+
+// Conflicts returns the skipped tags that clash with another destination.
+func (p *Plan) Conflicts() []Skipped {
+	var out []Skipped
+	for _, s := range p.Skipped {
+		if s.Conflict {
+			out = append(out, s)
+		}
+	}
+	return out
 }
 
 // Plan is the full set of pushes derived from an archive.
@@ -137,7 +152,7 @@ func BuildPlan(images []ArchiveImage, target Target, opts RemapOptions) *Plan {
 				continue
 			}
 			if other, ok := seenDest[dest.Name()]; ok {
-				plan.Skipped = append(plan.Skipped, Skipped{Index: img.Index, Source: raw,
+				plan.Skipped = append(plan.Skipped, Skipped{Index: img.Index, Source: raw, Conflict: true,
 					Reason: fmt.Sprintf("destination %s is already used by %q; use --keep-source-registry to keep them apart", dest.Name(), other)})
 				continue
 			}
@@ -214,6 +229,15 @@ func PushArchive(path, target string, opts Options) (*Result, error) {
 			}
 		}
 		_, _ = fmt.Fprintln(out, "Dry run: nothing was pushed")
+	}
+
+	// Two different images must never end up under the same name. Stop before
+	// uploading anything so no image is silently lost.
+	if conflicts := plan.Conflicts(); len(conflicts) > 0 {
+		return result, fmt.Errorf("%d tag(s) would overwrite another image at the same destination (first: %s); nothing was pushed", len(conflicts), conflicts[0].Reason)
+	}
+
+	if opts.DryRun {
 		return result, nil
 	}
 

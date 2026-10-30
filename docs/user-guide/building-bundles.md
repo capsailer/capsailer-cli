@@ -53,6 +53,8 @@ This will:
 
 When you deploy these charts in your air-gapped environment, they will automatically use images from your private registry without requiring any manual modifications.
 
+Images keep their repository path and tag, and `capsailer push` creates exactly the names the charts ask for. See [How image names are mapped](air-gapped-deployment.md#how-image-names-are-mapped).
+
 ## Including Operator Images
 
 When building bundles that include Kubernetes operators, you need to consider both the operator images themselves and the images referenced in the operator's Custom Resources (CRs):

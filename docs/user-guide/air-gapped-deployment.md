@@ -26,6 +26,22 @@ This will:
 
 When you deploy these charts in your air-gapped environment, they will automatically use images from your private registry without requiring any manual modifications.
 
+### How image names are mapped
+
+`build` and `push` use the same naming rule, so the names in the rewritten charts are the names `push` creates. The registry host is replaced, the rest of the path and the tag are kept, and Docker Hub official images have no `library/` part:
+
+| Image in the manifest or chart | Name in your registry (`registry.local:5000`) |
+|---|---|
+| `bitnami/nginx:1.25` | `registry.local:5000/bitnami/nginx:1.25` |
+| `nginx:1.25` or `library/nginx:1.25` | `registry.local:5000/nginx:1.25` |
+| `quay.io/acme/proxy:2.0` | `registry.local:5000/acme/proxy:2.0` |
+
+The registry can include a path, for example `harbor.test.com:5000/nai`. Use the same value for `--registry-url` when building and for `--external-registry` (or `--target-prefix`) when pushing.
+
+Two different images that would end up under the same name (for example `quay.io/foo/bar:1` and `docker.io/foo/bar:1`) make `push` stop before uploading anything. Keep one of them out of the bundle, or push with `--keep-source-registry`. That option puts the source registry in the name, so charts rewritten by `build` will not match it.
+
+Values that are not image references, such as Helm template expressions or chart repository URLs, are left unchanged.
+
 ## Handling Kubernetes Operators
 
 Kubernetes operators often require special handling in air-gapped environments because:

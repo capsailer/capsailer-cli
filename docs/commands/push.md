@@ -95,19 +95,5 @@ Notes:
 - A failure on one image does not stop the others. The command exits with an error at the end if anything failed.
 - Archives compressed with gzip must be decompressed first (`gunzip nai-images.tar.gz`).
 - Chart publishing is skipped, because a `docker save` archive holds images only.
-- Images inside a Capsailer bundle are pushed the same way, using the `RepoTags` of each `images/*.tar`. Their names stay as they were in the manifest (`nginx:1.25` is pushed as `<registry>/nginx:1.25`) so they keep matching the references written by `capsailer build`.
-
-## Exit Codes
-
-| Code | Description |
-|------|-------------|
-| 0 | Success |
-| 1 | Failed to load bundle |
-| 2 | Failed to find registry |
-| 3 | Failed to push images |
-| 4 | Failed to push charts |
-
-## See Also
-
-- [Air-Gapped Deployment](../user-guide/air-gapped-deployment.md)
-- [registry](registry.md) 
+- Images inside a Capsailer bundle are pushed the same way, using the `RepoTags` of each `images/*.tar`. Docker Hub official images are pushed without `library/` (`nginx:1.25` becomes `<registry>/nginx:1.25`), which is the name `capsailer build --rewrite-image-references` writes into chart values. See [How image names are mapped](../user-guide/air-gapped-deployment.md#how-image-names-are-mapped).
+- If two images would end up under the same name, `push` stops before uploading anything and tells you which. `--keep-source-registry` keeps them apart.

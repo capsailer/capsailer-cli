@@ -24,10 +24,7 @@ type Target struct {
 // scheme or a path, for example "https://10.55.1.16:5000/airgap") and an
 // additional path prefix.
 func ParseTarget(registry, prefix string) (Target, error) {
-	registry = strings.TrimSpace(registry)
-	registry = strings.TrimPrefix(registry, "https://")
-	registry = strings.TrimPrefix(registry, "http://")
-	registry = strings.Trim(registry, "/")
+	registry = TrimRegistryURL(registry)
 	if registry == "" {
 		return Target{}, fmt.Errorf("target registry must not be empty")
 	}
@@ -60,9 +57,9 @@ type RemapOptions struct {
 	// no explicit registry and are never prefixed.
 	KeepSourceRegistry bool
 	// OmitLibraryNamespace maps Docker Hub official images without the
-	// implicit "library/" namespace ("nginx" stays "nginx" instead of
-	// "library/nginx"). Capsailer bundles use this so pushed names keep
-	// matching the references written by 'capsailer build'.
+	// "library/" namespace: "nginx" and "library/nginx" both become "nginx"
+	// instead of "library/nginx". Capsailer bundles and the chart rewriting
+	// done by 'capsailer build' use this, so pushed names and chart values agree.
 	OmitLibraryNamespace bool
 }
 
@@ -81,11 +78,30 @@ func RemapRef(raw string, target Target, opts RemapOptions) (name.Tag, error) {
 }
 
 func remapTag(raw string, src name.Tag, target Target, opts RemapOptions) (name.Tag, error) {
+	repo := repositoryPath(raw, src.Repository, opts)
+
+	if target.Path != "" {
+		repo = target.Path + "/" + repo
+	}
+	if err := checkRepositoryPath(repo); err != nil {
+		return name.Tag{}, fmt.Errorf("cannot map %q: %w", raw, err)
+	}
+
+	return target.Registry.Repo(repo).Tag(src.TagStr()), nil
+}
+
+// repositoryPath is the single naming rule shared by pushing images and by
+// rewriting image references in Helm charts, so both always agree. It returns
+// the repository path below the target registry for a source repository:
+//
+//   - the source registry is dropped (quay.io/foo/bar -> foo/bar), unless
+//     KeepSourceRegistry is set and the source named one explicitly
+//   - the implicit "library/" namespace of Docker Hub is not added or kept when
+//     OmitLibraryNamespace is set (nginx and library/nginx -> nginx)
+func repositoryPath(raw string, src name.Repository, opts RemapOptions) string {
 	repo := src.RepositoryStr()
 
-	// A short name without any '/' is a Docker Hub official image whose
-	// "library/" namespace was added by name parsing.
-	if opts.OmitLibraryNamespace && !strings.Contains(raw, "/") {
+	if opts.OmitLibraryNamespace && src.RegistryStr() == name.DefaultRegistry {
 		repo = strings.TrimPrefix(repo, "library/")
 	}
 
@@ -97,15 +113,53 @@ func remapTag(raw string, src name.Tag, target Target, opts RemapOptions) (name.
 		// A port separator is not valid in a repository path.
 		repo = strings.ReplaceAll(host, ":", "_") + "/" + repo
 	}
+	return repo
+}
 
-	if target.Path != "" {
-		repo = target.Path + "/" + repo
+// TrimRegistryURL removes a scheme and trailing slashes from a registry URL
+// ("https://harbor.test.com:5000/nai/" becomes "harbor.test.com:5000/nai").
+func TrimRegistryURL(registry string) string {
+	registry = strings.TrimSpace(registry)
+	registry = strings.TrimPrefix(registry, "https://")
+	registry = strings.TrimPrefix(registry, "http://")
+	return strings.Trim(registry, "/")
+}
+
+// RepositoryPath returns the repository path an image reference gets below the
+// target registry, without registry host or tag. ok is false if ref is not a
+// valid image reference (for example an unrendered template expression).
+func RepositoryPath(ref string, opts RemapOptions) (path string, ok bool) {
+	parsed, err := name.ParseReference(strings.TrimSpace(ref))
+	if err != nil {
+		return "", false
 	}
-	if err := checkRepositoryPath(repo); err != nil {
-		return name.Tag{}, fmt.Errorf("cannot map %q: %w", raw, err)
+	return repositoryPath(ref, parsed.Context(), opts), true
+}
+
+// RemapImageReference rewrites a full image reference such as
+// "bitnami/nginx:1.25" or "quay.io/acme/proxy@sha256:..." to live on registry,
+// keeping the tag or digest exactly as written. It applies the same naming rule
+// as PushArchive. ok is false if ref is not a valid image reference.
+func RemapImageReference(ref, registry string, opts RemapOptions) (remapped string, ok bool) {
+	ref = strings.TrimSpace(ref)
+	parsed, err := name.ParseReference(ref)
+	if err != nil {
+		return "", false
 	}
 
-	return target.Registry.Repo(repo).Tag(src.TagStr()), nil
+	suffix := ""
+	switch r := parsed.(type) {
+	case name.Digest:
+		suffix = "@" + r.DigestStr()
+	case name.Tag:
+		// Only keep a tag that was written in the reference; do not add ":latest".
+		last := ref[strings.LastIndex(ref, "/")+1:]
+		if strings.Contains(last, ":") {
+			suffix = ":" + r.TagStr()
+		}
+	}
+
+	return TrimRegistryURL(registry) + "/" + repositoryPath(ref, parsed.Context(), opts) + suffix, true
 }
 
 // hasExplicitRegistry applies the same rule as go-containerregistry: the first

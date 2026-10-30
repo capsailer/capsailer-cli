@@ -422,12 +422,10 @@ func pushImagesFromBundle(bundlePath, registryURL string, po pushOptions) error 
 
 	fmt.Printf("Found %d image tars to push\n", len(imageTars))
 
-	// Images in a Capsailer bundle keep the names they were pulled with, so
-	// official images stay "nginx" (not "library/nginx") and an explicit source
-	// registry stays visible as a path element. This matches what
-	// 'capsailer build' wrote into the chart values.
+	// Bundle images follow the same naming rule as the chart values rewritten by
+	// 'capsailer build': the source registry is dropped and Docker Hub official
+	// images have no "library/" namespace (nginx:1.25 -> <registry>/nginx:1.25).
 	opts := po.archiveOptions()
-	opts.KeepSourceRegistry = true
 	opts.OmitLibraryNamespace = true
 
 	var failed []string

@@ -161,7 +161,9 @@ func TestRemapRef(t *testing.T) {
 		{"official image", "nginx", target, RemapOptions{}, "10.55.1.16:5000/library/nginx:latest"},
 		{"official image tagged", "nginx:1.25", target, RemapOptions{}, "10.55.1.16:5000/library/nginx:1.25"},
 		{"official image without namespace", "nginx:1.25", target, RemapOptions{OmitLibraryNamespace: true}, "10.55.1.16:5000/nginx:1.25"},
-		{"explicit library kept", "docker.io/library/nginx:1", target, RemapOptions{OmitLibraryNamespace: true}, "10.55.1.16:5000/library/nginx:1"},
+		{"explicit library omitted", "docker.io/library/nginx:1", target, RemapOptions{OmitLibraryNamespace: true}, "10.55.1.16:5000/nginx:1"},
+		{"library kept by default", "docker.io/library/nginx:1", target, RemapOptions{}, "10.55.1.16:5000/library/nginx:1"},
+		{"library path of another registry kept", "quay.io/library/nginx:1", target, RemapOptions{OmitLibraryNamespace: true}, "10.55.1.16:5000/library/nginx:1"},
 		{"source registry dropped", "quay.io/foo/bar:1", target, RemapOptions{}, "10.55.1.16:5000/foo/bar:1"},
 		{"source registry kept", "quay.io/foo/bar:1", target, RemapOptions{KeepSourceRegistry: true}, "10.55.1.16:5000/quay.io/foo/bar:1"},
 		{"source registry with port dropped", "host:5000/x/y:t", target, RemapOptions{}, "10.55.1.16:5000/x/y:t"},
@@ -229,11 +231,108 @@ func TestBuildPlan(t *testing.T) {
 	if !strings.Contains(reasons[5], "keep-source-registry") {
 		t.Errorf("entry 5 reason = %q", reasons[5])
 	}
+	if got := plan.Conflicts(); len(got) != 1 || got[0].Index != 5 {
+		t.Errorf("Conflicts() = %+v, want only entry 5", got)
+	}
 
 	// With the source registry kept, nothing collides.
 	plan = BuildPlan(images, target, RemapOptions{KeepSourceRegistry: true})
 	if got := plan.TagCount(); got != 4 {
 		t.Errorf("TagCount with KeepSourceRegistry = %d, want 4", got)
+	}
+}
+
+func TestRemapImageReference(t *testing.T) {
+	opts := RemapOptions{OmitLibraryNamespace: true}
+	tests := []struct {
+		ref, registry, want string
+		wantOK              bool
+	}{
+		{"bitnami/nginx:1.25", "reg.local:5000", "reg.local:5000/bitnami/nginx:1.25", true},
+		{"bitnami/nginx", "reg.local:5000", "reg.local:5000/bitnami/nginx", true}, // no ":latest" is invented
+		{"nginx:1.25", "reg.local:5000", "reg.local:5000/nginx:1.25", true},
+		{"library/nginx:1.25", "reg.local:5000", "reg.local:5000/nginx:1.25", true},
+		{"docker.io/library/nginx:1.25", "reg.local:5000", "reg.local:5000/nginx:1.25", true},
+		{"quay.io/acme/proxy:2.0", "reg.local:5000", "reg.local:5000/acme/proxy:2.0", true},
+		{"host:5000/x/y:t", "reg.local:5000", "reg.local:5000/x/y:t", true},
+		{"host:5000/x/y", "reg.local:5000", "reg.local:5000/x/y", true},
+		{"acme/app@sha256:" + strings.Repeat("a", 64), "reg.local:5000", "reg.local:5000/acme/app@sha256:" + strings.Repeat("a", 64), true},
+		{"bitnami/nginx:1.25", "https://harbor.test.com:5000/nai/", "harbor.test.com:5000/nai/bitnami/nginx:1.25", true},
+		{"{{ .Values.image }}", "reg.local:5000", "", false},
+		{"https://charts.example.com/stable", "reg.local:5000", "", false},
+	}
+	for _, tt := range tests {
+		got, ok := RemapImageReference(tt.ref, tt.registry, opts)
+		if ok != tt.wantOK || got != tt.want {
+			t.Errorf("RemapImageReference(%q, %q) = (%q, %v), want (%q, %v)", tt.ref, tt.registry, got, ok, tt.want, tt.wantOK)
+		}
+	}
+}
+
+// A chart that was rewritten for a registry must ask for exactly the names that
+// 'push' creates there. This is the property the shared naming rule guarantees.
+func TestChartReferencesMatchPushedNames(t *testing.T) {
+	refs := []string{
+		"nginx:1.25",
+		"library/nginx:1.25",
+		"docker.io/library/nginx:1.25",
+		"bitnami/nginx:1.25",
+		"nutanix/nai-api:v2.8.1",
+		"quay.io/acme/proxy:2.0",
+		"ghcr.io/org/team/tool:3",
+		"host:5000/x/y:t",
+	}
+	opts := RemapOptions{OmitLibraryNamespace: true}
+
+	for _, registry := range []string{"10.55.1.16:5000", "harbor.test.com:5000/nai"} {
+		target, err := ParseTarget(registry, "")
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, ref := range refs {
+			chartRef, ok := RemapImageReference(ref, registry, opts)
+			if !ok {
+				t.Fatalf("RemapImageReference(%q) failed", ref)
+			}
+			pushed, err := RemapRef(ref, target, opts)
+			if err != nil {
+				t.Fatalf("RemapRef(%q): %v", ref, err)
+			}
+			if chartRef != pushed.Name() {
+				t.Errorf("registry %s: chart asks for %q but push creates %q", registry, chartRef, pushed.Name())
+			}
+		}
+	}
+}
+
+func TestPushArchiveStopsOnConflict(t *testing.T) {
+	host := startRegistry(t)
+	// Both images map to <host>/foo/bar:1 once the source registry is dropped.
+	path := writeArchive(t, t.TempDir(), map[string]v1.Image{
+		"quay.io/foo/bar:1":   mustImage(t),
+		"docker.io/foo/bar:1": mustImage(t),
+		"other/app:1":         mustImage(t),
+	})
+
+	var out bytes.Buffer
+	res, err := PushArchive(path, host, Options{Auth: authn.Anonymous, Out: &out})
+	if err == nil {
+		t.Fatal("expected an error for two images with the same destination")
+	}
+	if !strings.Contains(err.Error(), "same destination") {
+		t.Errorf("unexpected error: %v", err)
+	}
+	if len(res.Pushed) != 0 {
+		t.Errorf("pushed %d tags; nothing should be pushed on a conflict", len(res.Pushed))
+	}
+	ref, _ := name.ParseReference(host + "/other/app:1")
+	if _, err := remote.Head(ref, remote.WithAuth(authn.Anonymous)); err == nil {
+		t.Error("an unrelated image was pushed although the plan had a conflict")
+	}
+
+	// Keeping the source registry resolves it.
+	if _, err := PushArchive(path, host, Options{Auth: authn.Anonymous, Out: &out, KeepSourceRegistry: true}); err != nil {
+		t.Errorf("with KeepSourceRegistry: %v", err)
 	}
 }
 
