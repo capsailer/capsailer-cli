@@ -1,0 +1,317 @@
+package dockerarchive
+
+import (
+	"context"
+	"crypto/tls"
+	"fmt"
+	"io"
+	"net/http"
+	"os"
+	"strings"
+
+	"github.com/google/go-containerregistry/pkg/authn"
+	"github.com/google/go-containerregistry/pkg/name"
+	v1 "github.com/google/go-containerregistry/pkg/v1"
+	"github.com/google/go-containerregistry/pkg/v1/remote"
+	"github.com/google/go-containerregistry/pkg/v1/tarball"
+)
+
+// Options controls PushArchive.
+type Options struct {
+	// TargetPrefix is an optional repository path placed in front of every
+	// pushed repository, for example "airgap".
+	TargetPrefix string
+	// KeepSourceRegistry keeps an explicit source registry as a path prefix.
+	KeepSourceRegistry bool
+	// OmitLibraryNamespace drops the implicit "library/" namespace of Docker
+	// Hub official images. See RemapOptions.
+	OmitLibraryNamespace bool
+	// DryRun computes and prints the source -> destination mapping without
+	// contacting the registry.
+	DryRun bool
+	// SkipTLSVerify disables TLS certificate verification. It is ignored when
+	// Transport is set.
+	SkipTLSVerify bool
+	// Auth is used for every registry request. When nil, credentials come from
+	// the default keychain (for example ~/.docker/config.json), and anonymous
+	// access is used if none are found.
+	Auth authn.Authenticator
+	// Transport overrides the HTTP transport.
+	Transport http.RoundTripper
+	// Context is used for registry requests. Defaults to context.Background().
+	Context context.Context
+	// Out receives progress output. Defaults to os.Stdout.
+	Out io.Writer
+}
+
+// Mapping is one source tag and the destination it is pushed to.
+type Mapping struct {
+	// Source is the raw RepoTag from manifest.json.
+	Source string
+	// Lookup is the normalized source tag used to find the image in the archive.
+	Lookup name.Tag
+	// Dest is the fully qualified destination.
+	Dest name.Tag
+}
+
+// PlannedImage is one archive image together with all destinations it is
+// pushed to.
+type PlannedImage struct {
+	ArchiveImage
+	Mappings []Mapping
+}
+
+// Skipped records a tag or image that is not pushed, and why.
+type Skipped struct {
+	Index  int
+	Source string
+	Reason string
+}
+
+// Plan is the full set of pushes derived from an archive.
+type Plan struct {
+	Images  []PlannedImage
+	Skipped []Skipped
+}
+
+// TagCount returns the number of destination tags in the plan.
+func (p *Plan) TagCount() int {
+	n := 0
+	for _, img := range p.Images {
+		n += len(img.Mappings)
+	}
+	return n
+}
+
+// Failure records a destination that could not be pushed.
+type Failure struct {
+	Mapping Mapping
+	Err     error
+}
+
+// Result is the outcome of PushArchive.
+type Result struct {
+	Plan   *Plan
+	Pushed []Mapping
+	Failed []Failure
+	DryRun bool
+}
+
+// BuildPlan maps every RepoTag of every image to a destination on target.
+// It never contacts the registry.
+func BuildPlan(images []ArchiveImage, target Target, opts RemapOptions) *Plan {
+	plan := &Plan{}
+
+	seenSource := map[string]int{}  // normalized source name -> image index
+	seenDest := map[string]string{} // destination name -> raw source
+
+	for _, img := range images {
+		planned := PlannedImage{ArchiveImage: img}
+		inThisImage := map[string]bool{}
+
+		for _, raw := range img.RepoTags {
+			src, err := NormalizeRepoTag(raw)
+			if err != nil {
+				plan.Skipped = append(plan.Skipped, Skipped{Index: img.Index, Source: raw, Reason: err.Error()})
+				continue
+			}
+			if src.TagStr() == digestSentinelTag {
+				plan.Skipped = append(plan.Skipped, Skipped{Index: img.Index, Source: raw,
+					Reason: "image was pulled by digest and has no real tag"})
+				continue
+			}
+
+			key := src.Name()
+			if inThisImage[key] {
+				continue // same tag listed twice for one image
+			}
+			if first, ok := seenSource[key]; ok && first != img.Index {
+				plan.Skipped = append(plan.Skipped, Skipped{Index: img.Index, Source: raw,
+					Reason: fmt.Sprintf("tag is already used by archive entry %d; archive lookup by tag would return that image", first)})
+				continue
+			}
+
+			dest, err := remapTag(raw, src, target, opts)
+			if err != nil {
+				plan.Skipped = append(plan.Skipped, Skipped{Index: img.Index, Source: raw, Reason: err.Error()})
+				continue
+			}
+			if other, ok := seenDest[dest.Name()]; ok {
+				plan.Skipped = append(plan.Skipped, Skipped{Index: img.Index, Source: raw,
+					Reason: fmt.Sprintf("destination %s is already used by %q; use --keep-source-registry to keep them apart", dest.Name(), other)})
+				continue
+			}
+
+			inThisImage[key] = true
+			seenSource[key] = img.Index
+			seenDest[dest.Name()] = raw
+			planned.Mappings = append(planned.Mappings, Mapping{Source: raw, Lookup: src, Dest: dest})
+		}
+
+		if len(planned.Mappings) == 0 {
+			if len(img.RepoTags) == 0 {
+				plan.Skipped = append(plan.Skipped, Skipped{Index: img.Index,
+					Reason: "image has no RepoTags, so there is no name to push it under"})
+			}
+			continue
+		}
+		plan.Images = append(plan.Images, planned)
+	}
+
+	return plan
+}
+
+// PushArchive pushes every image in the Docker archive at path to target (a
+// registry such as "10.55.1.16:5000", optionally with a path). Each RepoTag is
+// rewritten to a fully qualified destination on the target. Images that carry
+// several tags are uploaded once per repository and tagged for each name.
+//
+// A failure on one image does not stop the others; all failures are returned in
+// Result.Failed and summarized in the returned error.
+func PushArchive(path, target string, opts Options) (*Result, error) {
+	out := opts.Out
+	if out == nil {
+		out = os.Stdout
+	}
+	ctx := opts.Context
+	if ctx == nil {
+		ctx = context.Background()
+	}
+
+	tgt, err := ParseTarget(target, opts.TargetPrefix)
+	if err != nil {
+		return nil, err
+	}
+
+	opener := FileOpener(path)
+	images, err := ListImages(opener)
+	if err != nil {
+		return nil, fmt.Errorf("%s is not a readable Docker archive: %w", path, err)
+	}
+
+	plan := BuildPlan(images, tgt, RemapOptions{
+		KeepSourceRegistry:   opts.KeepSourceRegistry,
+		OmitLibraryNamespace: opts.OmitLibraryNamespace,
+	})
+	result := &Result{Plan: plan, DryRun: opts.DryRun}
+
+	_, _ = fmt.Fprintf(out, "Archive %s contains %d image(s); %d tag(s) to push\n", path, len(images), plan.TagCount())
+	for _, s := range plan.Skipped {
+		if s.Source == "" {
+			_, _ = fmt.Fprintf(out, "  Skipping archive entry %d: %s\n", s.Index, s.Reason)
+		} else {
+			_, _ = fmt.Fprintf(out, "  Skipping %s: %s\n", s.Source, s.Reason)
+		}
+	}
+	if plan.TagCount() == 0 {
+		return result, fmt.Errorf("no pushable images found in %s", path)
+	}
+
+	if opts.DryRun {
+		for _, img := range plan.Images {
+			for _, m := range img.Mappings {
+				_, _ = fmt.Fprintf(out, "  %s -> %s\n", m.Source, m.Dest.Name())
+			}
+		}
+		_, _ = fmt.Fprintln(out, "Dry run: nothing was pushed")
+		return result, nil
+	}
+
+	remoteOpts, err := remoteOptions(ctx, opts)
+	if err != nil {
+		return result, err
+	}
+
+	for _, planned := range plan.Images {
+		// Pass the normalized original tag: it is what tarball.Image compares
+		// against manifest.json, and it selects exactly this archive entry.
+		lookup := planned.Mappings[0].Lookup
+		img, err := loadImage(opener, lookup)
+		if err != nil {
+			for _, m := range planned.Mappings {
+				result.Failed = append(result.Failed, Failure{Mapping: m, Err: err})
+				_, _ = fmt.Fprintf(out, "  FAILED %s: %v\n", m.Source, err)
+			}
+			continue
+		}
+
+		for _, m := range planned.Mappings {
+			_, _ = fmt.Fprintf(out, "  Pushing %s -> %s\n", m.Source, m.Dest.Name())
+			if err := remote.Write(m.Dest, img, remoteOpts...); err != nil {
+				err = fmt.Errorf("pushing %s: %w", m.Dest.Name(), err)
+				result.Failed = append(result.Failed, Failure{Mapping: m, Err: err})
+				_, _ = fmt.Fprintf(out, "  FAILED %s: %v\n", m.Source, err)
+				continue
+			}
+			result.Pushed = append(result.Pushed, m)
+		}
+	}
+
+	_, _ = fmt.Fprintf(out, "Pushed %d tag(s), %d failed\n", len(result.Pushed), len(result.Failed))
+	if len(result.Failed) > 0 {
+		var msgs []string
+		for _, f := range result.Failed {
+			msgs = append(msgs, f.Err.Error())
+		}
+		return result, fmt.Errorf("%d of %d tag(s) failed: %s", len(result.Failed), plan.TagCount(), strings.Join(msgs, "; "))
+	}
+	return result, nil
+}
+
+// PushArchiveAs pushes the single image in the archive at path to the exact
+// reference dest (for example "10.55.1.16:5000/team/app:1.0"). It is meant for
+// archives without usable RepoTags, where no name can be derived from the
+// archive itself. Only Auth, SkipTLSVerify, Transport and Context are used.
+func PushArchiveAs(path, dest string, opts Options) error {
+	ctx := opts.Context
+	if ctx == nil {
+		ctx = context.Background()
+	}
+
+	ref, err := name.NewTag(dest)
+	if err != nil {
+		return fmt.Errorf("invalid destination %q: %w", dest, err)
+	}
+	img, err := tarball.ImageFromPath(path, nil)
+	if err != nil {
+		return fmt.Errorf("loading image from %s: %w", path, err)
+	}
+	remoteOpts, err := remoteOptions(ctx, opts)
+	if err != nil {
+		return err
+	}
+	if err := remote.Write(ref, img, remoteOpts...); err != nil {
+		return fmt.Errorf("pushing %s: %w", ref.Name(), err)
+	}
+	return nil
+}
+
+func remoteOptions(ctx context.Context, opts Options) ([]remote.Option, error) {
+	remoteOpts := []remote.Option{remote.WithContext(ctx)}
+	if opts.Auth != nil {
+		remoteOpts = append(remoteOpts, remote.WithAuth(opts.Auth))
+	} else {
+		remoteOpts = append(remoteOpts, remote.WithAuthFromKeychain(authn.DefaultKeychain))
+	}
+	switch {
+	case opts.Transport != nil:
+		remoteOpts = append(remoteOpts, remote.WithTransport(opts.Transport))
+	case opts.SkipTLSVerify:
+		base, ok := remote.DefaultTransport.(*http.Transport)
+		if !ok {
+			return nil, fmt.Errorf("cannot configure TLS verification: unexpected default transport %T", remote.DefaultTransport)
+		}
+		t := base.Clone()
+		t.TLSClientConfig = &tls.Config{InsecureSkipVerify: true} //nolint:gosec // explicit user opt-in
+		remoteOpts = append(remoteOpts, remote.WithTransport(t))
+	}
+	return remoteOpts, nil
+}
+
+func loadImage(opener tarball.Opener, lookup name.Tag) (v1.Image, error) {
+	i, err := tarball.Image(opener, &lookup)
+	if err != nil {
+		return nil, fmt.Errorf("loading %s from archive: %w", lookup.Name(), err)
+	}
+	return i, nil
+}

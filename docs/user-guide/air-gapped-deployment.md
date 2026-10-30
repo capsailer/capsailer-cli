@@ -145,6 +145,20 @@ Once the registry is set up, you can push all artifacts from your bundle to the 
 ./capsailer push --bundle capsailer-bundle.tar.gz --namespace my-registry
 ```
 
+### Pushing a Vendor `docker save` Archive
+
+Vendors often ship images as a `docker save` tarball whose image names have no registry (for example `nutanix/nai-api:v2.8.1`). Pass the tarball to `push`, and Capsailer rewrites every name to your registry:
+
+```bash
+# Check the mapping first
+./capsailer push --bundle nai-images.tar --external-registry 10.55.1.16:5000 --dry-run
+
+# Push all images in the archive
+./capsailer push --bundle nai-images.tar --external-registry 10.55.1.16:5000 --username admin --password secret
+```
+
+See the [push command reference](../commands/push.md#pushing-a-vendor-docker-save-archive) for the rewrite rules.
+
 ## Deploying Applications
 
 After pushing the artifacts, you can deploy applications using standard Helm commands:

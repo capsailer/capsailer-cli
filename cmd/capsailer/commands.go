@@ -3,7 +3,6 @@ package main
 import (
 	"bufio"
 	"bytes"
-	"crypto/tls"
 	"fmt"
 	"io"
 	"mime/multipart"
@@ -14,11 +13,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/google/go-containerregistry/pkg/authn"
-	"github.com/google/go-containerregistry/pkg/name"
-	"github.com/google/go-containerregistry/pkg/v1/remote"
-	"github.com/google/go-containerregistry/pkg/v1/tarball"
+	"github.com/capsailer/capsailer-cli/pkg/dockerarchive"
 	"github.com/capsailer/capsailer-cli/pkg/registry"
+	"github.com/google/go-containerregistry/pkg/authn"
 	"github.com/spf13/cobra"
 )
 
@@ -154,19 +151,67 @@ func loadImageToCluster(imageTarPath string, kubeconfigPath string) error {
 	return nil
 }
 
+// pushOptions holds the flags that control how images are pushed.
+type pushOptions struct {
+	Username           string
+	Password           string
+	TargetPrefix       string
+	KeepSourceRegistry bool
+	DryRun             bool
+	SkipTLSVerify      bool
+}
+
+// archiveOptions converts the flags into dockerarchive options. Credentials
+// given on the command line are used directly; otherwise the default keychain
+// (for example ~/.docker/config.json) applies.
+func (po pushOptions) archiveOptions() dockerarchive.Options {
+	opts := dockerarchive.Options{
+		TargetPrefix:       po.TargetPrefix,
+		KeepSourceRegistry: po.KeepSourceRegistry,
+		DryRun:             po.DryRun,
+		SkipTLSVerify:      po.SkipTLSVerify,
+	}
+	if po.Username != "" {
+		opts.Auth = authn.FromConfig(authn.AuthConfig{Username: po.Username, Password: po.Password})
+	}
+	return opts
+}
+
+// dryRunPlaceholderRegistry stands in for the target when --dry-run is used
+// without --external-registry, so no cluster access is needed.
+const dryRunPlaceholderRegistry = "registry.local:5000"
+
 // runPush handles the push command
-func runPush(image, bundlePath, namespace, kubeconfigPath string, externalRegistry, username, password string) error {
+func runPush(image, bundlePath, namespace, kubeconfigPath string, externalRegistry string, po pushOptions) error {
 	var registryURL string
 
-	if externalRegistry != "" {
+	if po.DryRun && image != "" {
+		return fmt.Errorf("--dry-run is only supported together with --bundle")
+	}
+
+	// Detect a plain `docker save` archive (a tar with a root manifest.json).
+	isArchive := false
+	if bundlePath != "" {
+		ok, err := dockerarchive.IsDockerArchive(bundlePath)
+		if err != nil {
+			return fmt.Errorf("failed to read %s: %w", bundlePath, err)
+		}
+		isArchive = ok
+	}
+
+	if po.DryRun && externalRegistry == "" {
+		registryURL = dryRunPlaceholderRegistry
+		fmt.Printf("Dry run without --external-registry: using placeholder registry %s\n", registryURL)
+	} else if externalRegistry != "" {
 		// Use the external registry URL
 		fmt.Printf("Using external registry: %s\n", externalRegistry)
 		registryURL = externalRegistry
 
-		// If credentials are provided, attempt to log in
-		if username != "" {
+		// The docker CLI is only needed for --image, which shells out to
+		// 'docker push'. Bundle pushes pass the credentials directly.
+		if po.Username != "" && image != "" {
 			fmt.Println("Authenticating with registry...")
-			if err := loginToRegistry(externalRegistry, username, password); err != nil {
+			if err := loginToRegistry(externalRegistry, po.Username, po.Password); err != nil {
 				return fmt.Errorf("failed to authenticate with registry: %w", err)
 			}
 		}
@@ -210,9 +255,23 @@ func runPush(image, bundlePath, namespace, kubeconfigPath string, externalRegist
 
 	// Handle different push modes
 	if bundlePath != "" {
+		// A vendor `docker save` archive holds images only, and may contain
+		// many of them under short names. Rewrite each RepoTag to the target.
+		if isArchive {
+			fmt.Printf("Detected Docker archive %s\n", bundlePath)
+			if _, err := dockerarchive.PushArchive(bundlePath, registryURL, po.archiveOptions()); err != nil {
+				return fmt.Errorf("failed to push images: %w", err)
+			}
+			return nil
+		}
+
 		// Push all artifacts from a bundle
-		if err := pushImagesFromBundle(bundlePath, registryURL, namespace, kubeconfigPath); err != nil {
+		if err := pushImagesFromBundle(bundlePath, registryURL, po); err != nil {
 			return fmt.Errorf("failed to push images: %w", err)
+		}
+
+		if po.DryRun {
+			return nil
 		}
 
 		// Push charts if they exist and we're not using an external registry
@@ -304,7 +363,7 @@ func pushSingleImage(image, registryURL string) error {
 }
 
 // pushImagesFromBundle pushes all images from a bundle to a registry
-func pushImagesFromBundle(bundlePath, registryURL, namespace, kubeconfigPath string) error {
+func pushImagesFromBundle(bundlePath, registryURL string, po pushOptions) error {
 	fmt.Printf("Pushing all images from bundle %s to registry\n", bundlePath)
 
 	// First, check if the bundle exists
@@ -365,159 +424,73 @@ func pushImagesFromBundle(bundlePath, registryURL, namespace, kubeconfigPath str
 
 	fmt.Printf("Found %d image tars to push\n", len(imageTars))
 
-	// Process each image tar
+	// Images in a Capsailer bundle keep the names they were pulled with, so
+	// official images stay "nginx" (not "library/nginx") and an explicit source
+	// registry stays visible as a path element. This matches what
+	// 'capsailer build' wrote into the chart values.
+	opts := po.archiveOptions()
+	opts.KeepSourceRegistry = true
+	opts.OmitLibraryNamespace = true
+
+	var failed []string
 	for _, imageTar := range imageTars {
-		imageName := filepath.Base(imageTar)
-		imageName = strings.TrimSuffix(imageName, ".tar")
+		fmt.Printf("Processing image %s\n", filepath.Base(imageTar))
 
-		fmt.Printf("Processing image %s\n", imageName)
-
-		// Extract original image name from tarball name
-		// Convert underscores back to slashes and colons
-		repoPath := imageName
-		if strings.Contains(repoPath, "_") {
-			// Last underscore is likely separating the tag
-			lastUnderscore := strings.LastIndex(repoPath, "_")
-			if lastUnderscore != -1 {
-				repoPath = strings.ReplaceAll(repoPath[:lastUnderscore], "_", "/") + ":" + repoPath[lastUnderscore+1:]
-			}
+		// The destination comes from the RepoTags in the tar's manifest.json.
+		res, err := dockerarchive.PushArchive(imageTar, registryURL, opts)
+		if err == nil {
+			continue
 		}
 
-		// Target reference for the image in the registry
-		targetRef := fmt.Sprintf("%s/%s", registryURL, repoPath)
-		fmt.Printf("Pushing image to %s\n", targetRef)
-
-		// Load the image from tar file
-		fmt.Printf("Loading image from %s...\n", imageTar)
-
-		// Direct implementation using go-containerregistry
-		if err := pushImageToRegistry(imageTar, targetRef); err != nil {
-			fmt.Printf("Warning: Failed to push image: %v\n", err)
-
-			// Try using Docker if available
-			if checkCommandAvailable("docker") {
-				fmt.Println("Attempting to push with Docker as fallback...")
-				if err := pushWithDocker(imageTar, targetRef); err != nil {
-					fmt.Printf("Warning: Docker fallback also failed: %v\n", err)
-					fmt.Printf("Manual steps to push this image:\n")
-					fmt.Printf("  1. Load the image: docker load -i %s\n", imageTar)
-					fmt.Printf("  2. Tag the image: docker tag %s %s\n", repoPath, targetRef)
-					fmt.Printf("  3. Push the image: docker push %s\n", targetRef)
-				} else {
-					fmt.Printf("Successfully pushed image using Docker: %s\n", targetRef)
-				}
-			} else {
-				fmt.Printf("Manual steps to push this image:\n")
-				fmt.Printf("  1. Load the image: docker load -i %s\n", imageTar)
-				fmt.Printf("  2. Tag the image: docker tag %s %s\n", repoPath, targetRef)
-				fmt.Printf("  3. Push the image: docker push %s\n", targetRef)
+		// Only archives without any usable RepoTag fall back to deriving the
+		// destination from the file name.
+		if res != nil && res.Plan != nil && res.Plan.TagCount() == 0 {
+			targetRef := legacyTargetRef(imageTar, registryURL)
+			fmt.Printf("No usable RepoTags in %s, falling back to file name: %s\n", filepath.Base(imageTar), targetRef)
+			if po.DryRun {
+				continue
 			}
-		} else {
+			if err := dockerarchive.PushArchiveAs(imageTar, targetRef, opts); err != nil {
+				err = fmt.Errorf("%s: %w", filepath.Base(imageTar), err)
+				fmt.Printf("Error: %v\n", err)
+				failed = append(failed, err.Error())
+				continue
+			}
 			fmt.Printf("Successfully pushed image: %s\n", targetRef)
+			continue
 		}
+
+		fmt.Printf("Error: %s: %v\n", filepath.Base(imageTar), err)
+		failed = append(failed, fmt.Sprintf("%s: %v", filepath.Base(imageTar), err))
 	}
 
-	fmt.Printf("All images from bundle have been processed.\n")
+	if len(failed) > 0 {
+		return fmt.Errorf("%d of %d image tar(s) failed:\n  %s", len(failed), len(imageTars), strings.Join(failed, "\n  "))
+	}
+
+	if po.DryRun {
+		fmt.Println("Dry run complete: no images were pushed.")
+	} else {
+		fmt.Println("All images from bundle have been pushed.")
+	}
 	return nil
+}
+
+// legacyTargetRef derives a destination from an image tar's file name
+// (nutanix_nai-api_v2.8.1.tar -> <registry>/nutanix/nai-api:v2.8.1). It is only
+// used for tars that carry no RepoTags.
+func legacyTargetRef(imageTar, registryURL string) string {
+	repoPath := strings.TrimSuffix(filepath.Base(imageTar), ".tar")
+	if i := strings.LastIndex(repoPath, "_"); i != -1 {
+		repoPath = strings.ReplaceAll(repoPath[:i], "_", "/") + ":" + repoPath[i+1:]
+	}
+	return fmt.Sprintf("%s/%s", registryURL, repoPath)
 }
 
 // checkCommandAvailable checks if a command is available in the PATH
 func checkCommandAvailable(cmd string) bool {
 	_, err := exec.LookPath(cmd)
 	return err == nil
-}
-
-// pushWithDocker uses Docker as a fallback method to push images
-func pushWithDocker(imageTarPath, targetRef string) error {
-	// Load the image
-	loadCmd := exec.Command("docker", "load", "-i", imageTarPath)
-	loadOutput, err := loadCmd.CombinedOutput()
-	if err != nil {
-		return fmt.Errorf("failed to load image: %w", err)
-	}
-
-	// Parse the image name from the output
-	loadedName := parseDockerLoadOutput(string(loadOutput), targetRef)
-
-	// Tag the image
-	tagCmd := exec.Command("docker", "tag", loadedName, targetRef)
-	if err := tagCmd.Run(); err != nil {
-		return fmt.Errorf("failed to tag image: %w", err)
-	}
-
-	// Push the image
-	pushCmd := exec.Command("docker", "push", targetRef)
-	pushCmd.Stdout = os.Stdout
-	pushCmd.Stderr = os.Stderr
-	if err := pushCmd.Run(); err != nil {
-		return fmt.Errorf("failed to push image: %w", err)
-	}
-
-	return nil
-}
-
-// parseDockerLoadOutput parses the output of docker load to get the image name
-func parseDockerLoadOutput(output, defaultName string) string {
-	if strings.Contains(output, "Loaded image:") {
-		parts := strings.Split(output, "Loaded image:")
-		if len(parts) > 1 {
-			return strings.TrimSpace(parts[1])
-		}
-	} else if strings.Contains(output, "Loaded image ID:") {
-		// If we got an image ID, we need to use the original name
-		fmt.Println("Image loaded by ID, using provided name")
-		// Extract just the image name without the registry
-		parts := strings.Split(defaultName, "/")
-		if len(parts) > 1 {
-			return strings.Join(parts[1:], "/")
-		}
-	}
-
-	// Default to the original name
-	return defaultName
-}
-
-// pushImageToRegistry pushes an image from a tar file to a registry using go-containerregistry
-// This eliminates the dependency on Docker or skopeo
-func pushImageToRegistry(imageTarPath, targetRef string) error {
-	// Import the image from the tar file
-	tag, err := name.NewTag(targetRef)
-	if err != nil {
-		return fmt.Errorf("invalid target reference: %w", err)
-	}
-
-	// Load the image from the tar file
-	img, err := tarball.ImageFromPath(imageTarPath, nil)
-	if err != nil {
-		return fmt.Errorf("failed to load image from tar: %w", err)
-	}
-
-	// Push the image to the registry
-	// Set up options to allow insecure registries (commonly used in air-gapped environments)
-	insecureTransport := &http.Transport{
-		TLSClientConfig: &tls.Config{InsecureSkipVerify: true},
-	}
-
-	// Check if we need to use authentication
-	// If the registry is not localhost, try to get credentials from Docker config
-	var auth authn.Authenticator = authn.Anonymous
-	if !strings.HasPrefix(targetRef, "localhost:") {
-		// Try to get credentials from Docker config
-		auth, err = authn.DefaultKeychain.Resolve(tag.Registry)
-		if err != nil {
-			fmt.Printf("Warning: Failed to get credentials from Docker config: %v\n", err)
-			fmt.Println("Continuing with anonymous authentication")
-			auth = authn.Anonymous
-		}
-	}
-
-	if err := remote.Write(tag, img,
-		remote.WithTransport(insecureTransport),
-		remote.WithAuth(auth)); err != nil {
-		return fmt.Errorf("failed to push image: %w", err)
-	}
-
-	return nil
 }
 
 // publishChartsFromBundle publishes Helm charts from a bundle to a chart repository
@@ -958,7 +931,11 @@ This registry can be used for air-gapped deployments.`,
 		Short: "Push container images to the registry",
 		Long: `Push container images to the local registry.
 This command tags and pushes Docker images to the registry deployed with 'capsailer registry'.
-You can push a single image or all images from a bundle.`,
+You can push a single image, all images from a Capsailer bundle, or every image
+in a plain 'docker save' archive (a .tar with a root manifest.json).
+
+For a docker save archive, each RepoTag is rewritten to the target registry:
+nutanix/nai-api:v2.8.1 is pushed as <registry>/nutanix/nai-api:v2.8.1.`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			// Get flag values
 			image, _ := cmd.Flags().GetString("image")
@@ -968,65 +945,41 @@ You can push a single image or all images from a bundle.`,
 			externalRegistry, _ := cmd.Flags().GetString("external-registry")
 			username, _ := cmd.Flags().GetString("username")
 			password, _ := cmd.Flags().GetString("password")
+			targetPrefix, _ := cmd.Flags().GetString("target-prefix")
+			keepSourceRegistry, _ := cmd.Flags().GetBool("keep-source-registry")
+			dryRun, _ := cmd.Flags().GetBool("dry-run")
+			skipTLSVerify, _ := cmd.Flags().GetBool("skip-tls-verify")
 
 			if image == "" && bundlePath == "" && externalRegistry == "" {
 				return fmt.Errorf("either --image, --bundle, or --external-registry must be specified")
 			}
 
-			return runPush(image, bundlePath, namespace, kubeconfigPath, externalRegistry, username, password)
+			return runPush(image, bundlePath, namespace, kubeconfigPath, externalRegistry, pushOptions{
+				Username:           username,
+				Password:           password,
+				TargetPrefix:       targetPrefix,
+				KeepSourceRegistry: keepSourceRegistry,
+				DryRun:             dryRun,
+				SkipTLSVerify:      skipTLSVerify,
+			})
 		},
 	}
 
 	// Add flags to push command
 	pushCmd.Flags().String("image", "", "Container image to push (e.g., nginx:latest)")
-	pushCmd.Flags().String("bundle", "", "Path to a Capsailer bundle file or directory to push all images from")
+	pushCmd.Flags().String("bundle", "", "Path to a Capsailer bundle (file or directory) or a 'docker save' .tar archive to push all images from")
 	pushCmd.Flags().String("namespace", "capsailer-registry", "Kubernetes namespace where the registry is deployed")
 	pushCmd.Flags().String("kubeconfig", "", "Path to kubeconfig file")
 	pushCmd.Flags().String("external-registry", "", "External registry to push images to (e.g., artifactory.example.com)")
 	pushCmd.Flags().String("username", "", "Username for authentication with external registry")
 	pushCmd.Flags().String("password", "", "Password for authentication with external registry")
+	pushCmd.Flags().String("target-prefix", "", "Repository path placed in front of every pushed image (e.g., airgap)")
+	pushCmd.Flags().Bool("keep-source-registry", false, "Keep an explicit source registry as a path element (quay.io/foo/bar becomes <registry>/quay.io/foo/bar)")
+	pushCmd.Flags().Bool("dry-run", false, "Print the source -> destination mapping for --bundle without pushing")
+	pushCmd.Flags().Bool("skip-tls-verify", false, "Skip TLS certificate verification when pushing to the registry")
 	// Either image or bundle must be specified, but not marking either as required individually
 
 	// Add commands to root
 	rootCmd.AddCommand(registryCmd)
 	rootCmd.AddCommand(pushCmd)
-
-	// ... existing init() code ...
-}
-
-// buildLocalRegistryImage builds a registry image locally using a Dockerfile
-func buildLocalRegistryImage() error {
-	// Create a temporary directory
-	tmpDir, err := os.MkdirTemp("", "registry-build")
-	if err != nil {
-		return fmt.Errorf("failed to create temp directory: %w", err)
-	}
-	defer func() {
-		if err := os.RemoveAll(tmpDir); err != nil {
-			fmt.Fprintf(os.Stderr, "Error removing temp directory: %v\n", err)
-		}
-	}()
-
-	// Create a simple Dockerfile that just pulls the registry image
-	dockerfilePath := filepath.Join(tmpDir, "Dockerfile")
-	dockerfileContent := `FROM registry:2
-# No changes needed, just using this to create a local copy
-LABEL maintainer="Capsailer"
-`
-
-	if err := os.WriteFile(dockerfilePath, []byte(dockerfileContent), 0644); err != nil {
-		return fmt.Errorf("failed to write Dockerfile: %w", err)
-	}
-
-	// Build the image
-	fmt.Println("Building registry image...")
-	buildCmd := exec.Command("docker", "build", "-t", "localhost:5000/registry:local", tmpDir)
-	buildCmd.Stdout = os.Stdout
-	buildCmd.Stderr = os.Stderr
-	if err := buildCmd.Run(); err != nil {
-		return fmt.Errorf("failed to build registry image: %w", err)
-	}
-
-	fmt.Println("Registry image built successfully: localhost:5000/registry:local")
-	return nil
 }

@@ -21,7 +21,7 @@ It handles the complete lifecycle:
 2. Package everything into a portable bundle
 3. Deploy in an air-gapped environment with a local registry`,
 	SilenceErrors: true,
-	Version:       "0.2.0",
+	Version:       "0.3.0",
 }
 
 var initCmd = &cobra.Command{
@@ -52,8 +52,6 @@ var unpackCmd = &cobra.Command{
 var manifestFile string
 var outputFile string
 var bundleFile string
-var kubeconfigPath string
-var registryNamespace string
 var rewriteImageRefs bool
 var registryURL string
 
@@ -108,15 +106,15 @@ func runInit(manifestPath string) error {
 		fmt.Println("Example:")
 		fmt.Println("  capsailer build --manifest manifest.yaml --output bundle.tar.gz \\")
 		fmt.Println("    --rewrite-image-references --registry-url registry.local:5000")
-		
+
 		// Check if there are potential image references in chart names
 		var potentialImageRefs []string
 		for _, chart := range manifest.Charts {
 			// Common chart names that likely use images with the same name
-			if chart.Name == "nginx" || chart.Name == "redis" || chart.Name == "postgresql" || 
-			   chart.Name == "mysql" || chart.Name == "mongodb" || chart.Name == "elasticsearch" ||
-			   chart.Name == "prometheus" || chart.Name == "grafana" {
-				
+			if chart.Name == "nginx" || chart.Name == "redis" || chart.Name == "postgresql" ||
+				chart.Name == "mysql" || chart.Name == "mongodb" || chart.Name == "elasticsearch" ||
+				chart.Name == "prometheus" || chart.Name == "grafana" {
+
 				// Check if an image with this name is in the manifest
 				found := false
 				for _, img := range manifest.Images {
@@ -125,13 +123,13 @@ func runInit(manifestPath string) error {
 						break
 					}
 				}
-				
+
 				if !found {
 					potentialImageRefs = append(potentialImageRefs, chart.Name)
 				}
 			}
 		}
-		
+
 		// Warn about potential missing images
 		if len(potentialImageRefs) > 0 {
 			fmt.Println("\nPotential missing images:")
@@ -153,11 +151,11 @@ func runBuild(manifestPath, outputPath string, rewriteImageRefs bool, registryUR
 
 	// Create builder with options
 	builder := build.NewBuilder(build.BuildOptions{
-		ManifestPath:          manifestPath,
-		OutputPath:            outputPath,
-		Parallel:              4,
+		ManifestPath:           manifestPath,
+		OutputPath:             outputPath,
+		Parallel:               4,
 		RewriteImageReferences: rewriteImageRefs,
-		RegistryURL:           registryURL,
+		RegistryURL:            registryURL,
 	})
 
 	// Run the build
