@@ -1118,7 +1118,7 @@
 <h2 id="tips">Tips</h2>
 <ul>
 <li><strong>Pin tags.</strong> Write <code>nginx:1.25.0</code>, not <code>nginx</code> or <code>nginx:latest</code>. A pinned tag gives you the same bundle every time.</li>
-<li><strong>Architecture.</strong> Images are downloaded for <code>linux/amd64</code> only. See <a href="../../limitations/">Limitations</a>.</li>
+<li><strong>Architecture.</strong> Images are downloaded for <code>linux/amd64</code> unless you pass <code>build --platform</code>. See <a href="../../commands/build/#platform">Platform</a>.</li>
 <li><strong>Private images.</strong> <code>build</code> reads credentials from <code>~/.docker/config.json</code>. Run <code>docker login &lt;registry&gt;</code> first. Chart repositories must be reachable without credentials.</li>
 <li><strong>Check Docker Hub namespaces.</strong> Some publishers move images. For example, Bitnami images that used to live under <code>bitnami/</code> now live under <code>bitnamilegacy/</code>, so older Bitnami chart versions point at images that no longer exist. Render the chart and try the images before you build.</li>
 </ul>

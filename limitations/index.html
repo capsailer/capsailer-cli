@@ -1009,7 +1009,7 @@
 <h1 id="limitations">Limitations</h1>
 <p>Know these before you rely on Capsailer. Each item says what to do instead.</p>
 <h2 id="images">Images</h2>
-<p><strong>Bundles hold <code>linux/amd64</code> images only.</strong> <code>build</code> pulls the <code>linux/amd64</code> variant of every image, even on an ARM machine. On ARM nodes the pods fail with <code>exec format error</code>. Multi-architecture bundles are not supported yet.</p>
+<p><strong>A bundle holds one platform.</strong> <code>build</code> downloads <code>linux/amd64</code> by default, whatever machine you build on. Use <code>--platform linux/arm64</code> for ARM nodes. A bundle cannot hold several architectures at once, so a cluster that mixes them needs one bundle per architecture, each pushed to its own registry or path. See <a href="../commands/build/#platform">Platform</a>.</p>
 <p><strong>Capsailer does not detect which images a chart needs.</strong> It bundles the images you list, nothing more. If one is missing, the chart installs but its pods cannot pull. Render the chart with <code>helm template</code> and list every image. See <a href="../user-guide/creating-manifests/#finding-the-images-a-chart-needs">Finding the images a chart needs</a>.</p>
 <p><strong>Private images need a Docker login on the build machine.</strong> <code>build</code> reads <code>~/.docker/config.json</code>. There are no <code>--username</code> or <code>--password</code> options on <code>build</code>.</p>
 <h2 id="charts">Charts</h2>

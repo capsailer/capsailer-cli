@@ -1132,13 +1132,27 @@
 <td>Rewrite image names in the charts to use <code>--registry-url</code></td>
 </tr>
 <tr>
+<td><code>--platform</code></td>
+<td>Platform of the images to download, as <code>os/arch[/variant]</code> (default <code>linux/amd64</code>). For example <code>linux/arm64</code></td>
+</tr>
+<tr>
 <td><code>--registry-url</code></td>
 <td>Registry the cluster will pull from, with an optional path (<code>registry.local:5000</code>, <code>harbor.example.com/nai</code>). Required with <code>--rewrite-image-references</code></td>
 </tr>
 </tbody>
 </table>
 <h2 id="platform">Platform</h2>
-<p>Only the <code>linux/amd64</code> variant of each image is downloaded, whatever machine you build on. The bundle will not work on ARM nodes.</p>
+<p>A bundle holds one platform. By default that is <code>linux/amd64</code>, whatever machine you build on. For ARM nodes use <code>--platform linux/arm64</code>:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>capsailer<span class="w"> </span>build<span class="w"> </span>--manifest<span class="w"> </span>manifest.yaml<span class="w"> </span>--output<span class="w"> </span>bundle-arm64.tar.gz<span class="w"> </span>--platform<span class="w"> </span>linux/arm64
+</code></pre></div>
+<p>For images that publish several architectures, the matching one is downloaded. An image that is built for a single, different architecture is rejected with a message such as <code>image is built for linux/arm64, not linux/amd64</code>, so you find out at build time and not when the pod fails.</p>
+<p>If your cluster mixes architectures, build one bundle per architecture. Pushed names do not include the architecture, so push each bundle to its own registry, or give each its own path so they do not overwrite each other:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>capsailer<span class="w"> </span>build<span class="w"> </span>--manifest<span class="w"> </span>manifest.yaml<span class="w"> </span>--output<span class="w"> </span>amd64.tar.gz<span class="w"> </span>--platform<span class="w"> </span>linux/amd64<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">  </span>--rewrite-image-references<span class="w"> </span>--registry-url<span class="w"> </span>registry.example.com/amd64
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>capsailer<span class="w"> </span>build<span class="w"> </span>--manifest<span class="w"> </span>manifest.yaml<span class="w"> </span>--output<span class="w"> </span>arm64.tar.gz<span class="w"> </span>--platform<span class="w"> </span>linux/arm64<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="w">  </span>--rewrite-image-references<span class="w"> </span>--registry-url<span class="w"> </span>registry.example.com/arm64
+</code></pre></div>
+<p>Each bundle's charts then point at the path that holds the right architecture.</p>
 <h2 id="credentials">Credentials</h2>
 <p>Images are pulled with the credentials in <code>~/.docker/config.json</code>. Run <code>docker login &lt;registry&gt;</code> before building if an image is private. Chart repositories must be classic Helm repositories (an <code>index.yaml</code> over HTTP or HTTPS) that are reachable without credentials. OCI chart registries are not supported.</p>
 <h2 id="how-rewriting-works">How Rewriting Works</h2>
@@ -1175,12 +1189,15 @@
 <p>Render the rewritten chart with <code>helm template</code> and check every <code>image:</code> line. The rewrite also normalizes <code>values.yaml</code>: comments are dropped and keys are sorted.</p>
 <p>See <a href="../../limitations/">Limitations</a>.</p>
 <h2 id="examples">Examples</h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="c1"># Plain bundle</span>
-<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>capsailer<span class="w"> </span>build<span class="w"> </span>--manifest<span class="w"> </span>manifest.yaml<span class="w"> </span>--output<span class="w"> </span>bundle.tar.gz
-<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>
-<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="c1"># Bundle whose charts use your registry</span>
-<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>capsailer<span class="w"> </span>build<span class="w"> </span>--manifest<span class="w"> </span>manifest.yaml<span class="w"> </span>--output<span class="w"> </span>bundle.tar.gz<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="w">  </span>--rewrite-image-references<span class="w"> </span>--registry-url<span class="w"> </span>registry.local:5000
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="c1"># Plain bundle</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>capsailer<span class="w"> </span>build<span class="w"> </span>--manifest<span class="w"> </span>manifest.yaml<span class="w"> </span>--output<span class="w"> </span>bundle.tar.gz
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="c1"># Bundle for ARM nodes</span>
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>capsailer<span class="w"> </span>build<span class="w"> </span>--manifest<span class="w"> </span>manifest.yaml<span class="w"> </span>--output<span class="w"> </span>bundle-arm64.tar.gz<span class="w"> </span>--platform<span class="w"> </span>linux/arm64
+<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>
+<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="c1"># Bundle whose charts use your registry</span>
+<a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a>capsailer<span class="w"> </span>build<span class="w"> </span>--manifest<span class="w"> </span>manifest.yaml<span class="w"> </span>--output<span class="w"> </span>bundle.tar.gz<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a><span class="w">  </span>--rewrite-image-references<span class="w"> </span>--registry-url<span class="w"> </span>registry.local:5000
 </code></pre></div>
 <h2 id="see-also">See Also</h2>
 <ul>

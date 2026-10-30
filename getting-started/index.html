@@ -1128,6 +1128,7 @@
 </code></pre></div>
 <p><code>--registry-url</code> is the address your cluster will pull images from. Capsailer writes it into the charts, so no one has to edit them later.</p>
 <p>The result is one file, <code>bundle.tar.gz</code>. It holds the images, the charts and a copy of the manifest.</p>
+<p>Images are downloaded for <code>linux/amd64</code>. If your cluster runs on ARM, add <code>--platform linux/arm64</code>. See <a href="../commands/build/#platform">Platform</a>.</p>
 <h2 id="3-move-it-across">3. Move it across</h2>
 <p>In a real setup you now copy <code>bundle.tar.gz</code> and the <code>capsailer</code> binary to the air-gapped side, for example with <code>scp</code> or a USB drive. For this guide, stay where you are.</p>
 <h2 id="4-push-the-images">4. Push the images</h2>
@@ -1166,7 +1167,7 @@
 <li><a href="../user-guide/creating-manifests/">Creating manifests</a></li>
 <li><a href="../user-guide/air-gapped-deployment/">Air-gapped deployment</a></li>
 <li><a href="../commands/push/#pushing-a-vendor-docker-save-archive">Pushing a vendor <code>docker save</code> archive</a></li>
-<li><a href="../limitations/">Limitations</a>, such as <code>linux/amd64</code>-only images</li>
+<li><a href="../limitations/">Limitations</a></li>
 <li><a href="../troubleshooting/">Troubleshooting</a></li>
 </ul>
 

@@ -883,6 +883,28 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#image-is-built-for-linuxarm64-not-linuxamd64" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        image is built for linux/arm64, not linux/amd64
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#invalid-platform" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        invalid platform
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#registry-url-is-required-when-rewriting-image-references" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1243,6 +1265,28 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#image-is-built-for-linuxarm64-not-linuxamd64" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        image is built for linux/arm64, not linux/amd64
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#invalid-platform" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        invalid platform
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#registry-url-is-required-when-rewriting-image-references" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1525,6 +1569,10 @@
 <p>The image is private. Run <code>docker login &lt;registry&gt;</code> on the build machine. <code>build</code> reads <code>~/.docker/config.json</code>.</p>
 <h3 id="chart-name-not-found-in-repository-or-chart-version-x-not-found-for-name"><code>chart &lt;name&gt; not found in repository</code> or <code>chart version &lt;x&gt; not found for &lt;name&gt;</code></h3>
 <p>The <code>repo</code> URL is wrong, or that version is not in the repository's <code>index.yaml</code>. List versions with <code>helm search repo &lt;name&gt; --versions</code> after <code>helm repo add</code>.</p>
+<h3 id="image-is-built-for-linuxarm64-not-linuxamd64"><code>image is built for linux/arm64, not linux/amd64</code></h3>
+<p>The image only exists for another architecture. Build with the matching <code>--platform</code>, or pick an image that supports your target.</p>
+<h3 id="invalid-platform"><code>invalid platform</code></h3>
+<p><code>--platform</code> takes <code>os/arch</code> or <code>os/arch/variant</code>, for example <code>linux/arm64</code> or <code>linux/arm/v7</code>.</p>
 <h3 id="registry-url-is-required-when-rewriting-image-references"><code>registry URL is required when rewriting image references</code></h3>
 <p><code>--rewrite-image-references</code> needs <code>--registry-url</code>.</p>
 <h3 id="a-chart-installs-but-its-pods-cannot-pull-an-image">A chart installs, but its pods cannot pull an image</h3>
@@ -1562,7 +1610,7 @@
 <li><strong>Credentials.</strong> If the registry needs a login, the pods need an image pull secret.</li>
 </ol>
 <h3 id="exec-format-error-in-a-pod"><code>exec format error</code> in a pod</h3>
-<p>The node is not <code>linux/amd64</code>. Bundles only contain <code>linux/amd64</code> images. See <a href="../limitations/#images">Limitations</a>.</p>
+<p>The node's architecture does not match the bundle. Bundles are <code>linux/amd64</code> unless built with <code>--platform</code>. Rebuild with <code>--platform linux/arm64</code> for ARM nodes. See <a href="../commands/build/#platform">Platform</a>.</p>
 <h3 id="the-built-in-registry-cannot-be-pulled-from-by-name">The built-in registry cannot be pulled from by name</h3>
 <p>Node runtimes do not use cluster DNS, so <code>registry.&lt;namespace&gt;.svc.cluster.local</code> does not work for them. Use the service's ClusterIP or a NodePort for <code>--registry-url</code>. See <a href="../commands/registry/#pulling-from-the-registry">Pulling from the registry</a>.</p>
 <h2 id="unpacking">Unpacking</h2>
