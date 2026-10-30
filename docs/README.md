@@ -28,6 +28,10 @@ mkdocs build
 
 This will generate the static site in the `site` directory.
 
+## Publishing
+
+Pushing to `main` with changes under `docs/` runs the *Publish Documentation* workflow, which deploys the site to the `gh-pages` branch with `mkdocs gh-deploy --force`. That command replaces the whole branch, so the custom domain lives in `docs/CNAME` (`docs.capsailer.dev`) and ends up in the site root. Do not delete that file, and do not set the domain only in the GitHub Pages settings. A deploy without it removes the domain.
+
 ## Documentation Structure
 
 - `index.md`: Home page; the problem and how Capsailer solves it

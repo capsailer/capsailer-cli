@@ -2,7 +2,7 @@ site_name: Documentation
 site_description: Documentation for capsailer, CLI tool for delivering Kubernetes applications into air-gapped environments
 repo_name: capsailer-cli
 repo_url: https://github.com/capsailer/capsailer-cli
-site_url: https://capsailer.github.io/capsailer-cli/
+site_url: https://docs.capsailer.dev/
 copyright: Copyright &copy; 2025 capsailer
 theme:
   name: material
