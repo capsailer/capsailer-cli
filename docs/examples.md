@@ -43,7 +43,7 @@ capsailer registry --namespace my-registry --storage-class standard --storage-si
 This example shows how to push images from a bundle to an external registry.
 
 ```bash
-capsailer push --bundle capsailer-bundle.tar.gz --external-registry registry.example.com --username myuser --password mypassword
+capsailer push --bundle capsailer-bundle.tar.gz --external-registry registry.example.com --username myuser --password-stdin < password.txt
 ```
 
 ## Complete Air-Gapped Workflow

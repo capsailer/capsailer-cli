@@ -14,6 +14,8 @@ package dockerarchive
 
 import (
 	"archive/tar"
+	"bufio"
+	"compress/gzip"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -54,10 +56,10 @@ func FileOpener(path string) tarball.Opener {
 	}
 }
 
-// IsDockerArchive reports whether path is an uncompressed tar file with a root
-// manifest.json in the `docker save` format. Capsailer's own images/*.tar files
-// are in the same format and therefore also match. A gzip-compressed archive
-// is not detected; decompress it first.
+// IsDockerArchive reports whether path is a tar file (optionally gzip-compressed)
+// with a root manifest.json in the `docker save` format. Capsailer's own
+// images/*.tar files are in the same format and therefore also match. A
+// Capsailer bundle (which holds images/ and charts/ directories) does not.
 func IsDockerArchive(path string) (bool, error) {
 	info, err := os.Stat(path)
 	if err != nil {
@@ -73,13 +75,27 @@ func IsDockerArchive(path string) (bool, error) {
 	}
 	defer func() { _ = f.Close() }()
 
-	tr := tar.NewReader(f)
+	buffered := bufio.NewReader(f)
+	var r io.Reader = buffered
+	if isGzip(buffered) {
+		gzr, err := gzip.NewReader(buffered)
+		if err != nil {
+			return false, nil
+		}
+		defer func() { _ = gzr.Close() }()
+		r = gzr
+	}
+
+	tr := tar.NewReader(r)
 	for {
 		hdr, err := tr.Next()
 		if err != nil {
 			// io.EOF means no manifest.json; any other error means the file
-			// is not a plain tar (for example gzip). Neither is an I/O error
-			// worth surfacing to the caller.
+			// is not a tar at all. Neither is an I/O error worth surfacing.
+			return false, nil
+		}
+		if isBundleEntry(hdr.Name) {
+			// A Capsailer bundle: stop early instead of reading it to the end.
 			return false, nil
 		}
 		if hdr.Name != manifestName {
@@ -97,6 +113,62 @@ func IsDockerArchive(path string) (bool, error) {
 		}
 		return true, nil
 	}
+}
+
+// isBundleEntry reports whether a tar entry belongs to a Capsailer bundle
+// layout (images/, charts/ or manifest.yaml at the root).
+func isBundleEntry(name string) bool {
+	name = strings.TrimPrefix(name, "./")
+	root := strings.SplitN(name, "/", 2)[0]
+	return root == "images" || root == "charts" || root == "manifest.yaml"
+}
+
+func isGzip(r *bufio.Reader) bool {
+	magic, err := r.Peek(2)
+	return err == nil && magic[0] == 0x1f && magic[1] == 0x8b
+}
+
+// plainTar returns a path to an uncompressed tar for the archive at path.
+// go-containerregistry reads the archive repeatedly and needs random access, so
+// a gzip-compressed archive is first decompressed into a temporary file. The
+// returned cleanup function removes it and is always safe to call.
+func plainTar(path string, out io.Writer) (plain string, cleanup func(), err error) {
+	noop := func() {}
+
+	f, err := os.Open(path)
+	if err != nil {
+		return "", noop, err
+	}
+	defer func() { _ = f.Close() }()
+
+	buffered := bufio.NewReader(f)
+	if !isGzip(buffered) {
+		return path, noop, nil
+	}
+
+	_, _ = fmt.Fprintf(out, "Decompressing %s ...\n", path)
+	gzr, err := gzip.NewReader(buffered)
+	if err != nil {
+		return "", noop, fmt.Errorf("reading gzip stream: %w", err)
+	}
+	defer func() { _ = gzr.Close() }()
+
+	tmp, err := os.CreateTemp("", "capsailer-docker-archive-*.tar")
+	if err != nil {
+		return "", noop, err
+	}
+	cleanup = func() { _ = os.Remove(tmp.Name()) }
+
+	if _, err := io.Copy(tmp, gzr); err != nil {
+		_ = tmp.Close()
+		cleanup()
+		return "", noop, fmt.Errorf("decompressing %s: %w", path, err)
+	}
+	if err := tmp.Close(); err != nil {
+		cleanup()
+		return "", noop, err
+	}
+	return tmp.Name(), cleanup, nil
 }
 
 // ListImages reads the archive's manifest.json and returns one entry per image.

@@ -170,7 +170,7 @@ Vendors often ship images as a `docker save` tarball whose image names have no r
 ./capsailer push --bundle nai-images.tar --external-registry 10.55.1.16:5000 --dry-run
 
 # Push all images in the archive
-./capsailer push --bundle nai-images.tar --external-registry 10.55.1.16:5000 --username admin --password secret
+./capsailer push --bundle nai-images.tar --external-registry 10.55.1.16:5000 --username admin --password-stdin < password.txt
 ```
 
 See the [push command reference](../commands/push.md#pushing-a-vendor-docker-save-archive) for the rewrite rules.

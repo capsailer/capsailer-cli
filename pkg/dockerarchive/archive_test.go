@@ -1,7 +1,9 @@
 package dockerarchive
 
 import (
+	"archive/tar"
 	"bytes"
+	"compress/gzip"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
@@ -141,11 +143,11 @@ func TestNormalizeRepoTag(t *testing.T) {
 }
 
 func TestRemapRef(t *testing.T) {
-	target, err := ParseTarget("10.55.1.16:5000", "")
+	target, err := ParseTarget("10.55.1.16:5000", "", false)
 	if err != nil {
 		t.Fatal(err)
 	}
-	prefixed, err := ParseTarget("https://10.55.1.16:5000/", "/airgap/")
+	prefixed, err := ParseTarget("https://10.55.1.16:5000/", "/airgap/", false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -191,17 +193,17 @@ func TestRemapRef(t *testing.T) {
 
 func TestParseTargetErrors(t *testing.T) {
 	for _, bad := range []string{"", "   ", "https://"} {
-		if _, err := ParseTarget(bad, ""); err == nil {
+		if _, err := ParseTarget(bad, "", false); err == nil {
 			t.Errorf("ParseTarget(%q): expected an error", bad)
 		}
 	}
-	if _, err := ParseTarget("registry:5000", "Upper Case"); err == nil {
+	if _, err := ParseTarget("registry:5000", "Upper Case", false); err == nil {
 		t.Error("invalid prefix: expected an error")
 	}
 }
 
 func TestBuildPlan(t *testing.T) {
-	target, _ := ParseTarget("reg.local:5000", "")
+	target, _ := ParseTarget("reg.local:5000", "", false)
 	images := []ArchiveImage{
 		{Index: 0, RepoTags: []string{"a/one:1", "a/one:1", "a/two:1"}}, // repeated tag collapses
 		{Index: 1, RepoTags: []string{"a/one:1"}},                       // duplicate of entry 0
@@ -285,7 +287,7 @@ func TestChartReferencesMatchPushedNames(t *testing.T) {
 	opts := RemapOptions{OmitLibraryNamespace: true}
 
 	for _, registry := range []string{"10.55.1.16:5000", "harbor.test.com:5000/nai"} {
-		target, err := ParseTarget(registry, "")
+		target, err := ParseTarget(registry, "", false)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -476,5 +478,138 @@ func TestPushArchiveNotAnArchive(t *testing.T) {
 	}
 	if _, err := PushArchive(path, "reg.local:5000", Options{Out: &bytes.Buffer{}}); err == nil {
 		t.Error("expected an error for a file that is not a Docker archive")
+	}
+}
+
+// gzipFile writes a gzip-compressed copy of src and returns its path.
+func gzipFile(t *testing.T, src string) string {
+	t.Helper()
+	data, err := os.ReadFile(src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	dst := filepath.Join(t.TempDir(), "vendor.tar.gz")
+	f, err := os.Create(dst)
+	if err != nil {
+		t.Fatal(err)
+	}
+	gw := gzip.NewWriter(f)
+	if _, err := gw.Write(data); err != nil {
+		t.Fatal(err)
+	}
+	if err := gw.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.Close(); err != nil {
+		t.Fatal(err)
+	}
+	return dst
+}
+
+func TestGzipArchive(t *testing.T) {
+	gz := gzipFile(t, vendorArchive(t))
+
+	if ok, err := IsDockerArchive(gz); err != nil || !ok {
+		t.Fatalf("IsDockerArchive(gzip) = (%v, %v), want (true, nil)", ok, err)
+	}
+
+	host := startRegistry(t)
+	var out bytes.Buffer
+	res, err := PushArchive(gz, host, Options{Auth: authn.Anonymous, Out: &out})
+	if err != nil {
+		t.Fatalf("PushArchive(gzip): %v\n%s", err, out.String())
+	}
+	if len(res.Pushed) != 3 {
+		t.Errorf("pushed %d tags, want 3", len(res.Pushed))
+	}
+	if !strings.Contains(out.String(), "Decompressing") {
+		t.Errorf("expected a decompression message:\n%s", out.String())
+	}
+
+	// The temporary decompressed copy must be gone again.
+	leftovers, _ := filepath.Glob(filepath.Join(os.TempDir(), "capsailer-docker-archive-*.tar"))
+	if len(leftovers) != 0 {
+		t.Errorf("temporary files left behind: %v", leftovers)
+	}
+}
+
+func TestIsDockerArchiveIgnoresCapsailerBundle(t *testing.T) {
+	// A Capsailer bundle holds images/ and charts/; it is not a docker save archive,
+	// even though images/*.tar inside it are.
+	path := filepath.Join(t.TempDir(), "bundle.tar.gz")
+	f, err := os.Create(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	gw := gzip.NewWriter(f)
+	tw := tar.NewWriter(gw)
+	for _, e := range []struct{ name, body string }{
+		{"charts/nginx-1.0.0.tgz", "chart"},
+		{"images/nginx_1.25.tar", "image"},
+		{"manifest.yaml", "images: []"},
+	} {
+		if err := tw.WriteHeader(&tar.Header{Name: e.name, Mode: 0o644, Size: int64(len(e.body)), Typeflag: tar.TypeReg}); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := tw.Write([]byte(e.body)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	_ = tw.Close()
+	_ = gw.Close()
+	_ = f.Close()
+
+	if ok, err := IsDockerArchive(path); err != nil || ok {
+		t.Errorf("IsDockerArchive(bundle) = (%v, %v), want (false, nil)", ok, err)
+	}
+}
+
+func TestParseTargetPlainHTTP(t *testing.T) {
+	https, err := ParseTarget("harbor.test.com:5000", "", false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := https.Registry.Scheme(); got != "https" {
+		t.Errorf("default scheme = %s, want https", got)
+	}
+
+	plain, err := ParseTarget("harbor.test.com:5000", "", true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := plain.Registry.Scheme(); got != "http" {
+		t.Errorf("plain HTTP scheme = %s, want http", got)
+	}
+
+	tag, err := RemapRef("nutanix/nai-api:v1", plain, RemapOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := tag.Scheme(); got != "http" {
+		t.Errorf("remapped tag scheme = %s, want http (the setting must carry over)", got)
+	}
+}
+
+func TestPushArchiveParallel(t *testing.T) {
+	host := startRegistry(t)
+	tags := map[string]v1.Image{}
+	for _, n := range []string{"a", "b", "c", "d", "e", "f"} {
+		tags["team/app-"+n+":1"] = mustImage(t)
+	}
+	path := writeArchive(t, t.TempDir(), tags)
+
+	var out bytes.Buffer
+	res, err := PushArchive(path, host, Options{Auth: authn.Anonymous, Out: &out, Jobs: 4})
+	if err != nil {
+		t.Fatalf("PushArchive: %v\n%s", err, out.String())
+	}
+	if len(res.Pushed) != 6 || len(res.Failed) != 0 {
+		t.Errorf("pushed %d, failed %d; want 6 and 0", len(res.Pushed), len(res.Failed))
+	}
+	for raw := range tags {
+		ref, _ := name.ParseReference(host + "/" + raw)
+		if _, err := remote.Head(ref, remote.WithAuth(authn.Anonymous)); err != nil {
+			t.Errorf("%s missing after parallel push: %v", raw, err)
+		}
 	}
 }

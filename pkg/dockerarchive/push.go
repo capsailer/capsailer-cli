@@ -7,7 +7,7 @@ import (
 	"io"
 	"net/http"
 	"os"
-	"strings"
+	"sync"
 
 	"github.com/google/go-containerregistry/pkg/authn"
 	"github.com/google/go-containerregistry/pkg/name"
@@ -32,6 +32,11 @@ type Options struct {
 	// SkipTLSVerify disables TLS certificate verification. It is ignored when
 	// Transport is set.
 	SkipTLSVerify bool
+	// PlainHTTP contacts the registry over HTTP instead of HTTPS.
+	PlainHTTP bool
+	// Jobs is the number of images pushed at the same time. Values below 1
+	// mean one at a time.
+	Jobs int
 	// Auth is used for every registry request. When nil, credentials come from
 	// the default keychain (for example ~/.docker/config.json), and anonymous
 	// access is used if none are found.
@@ -193,12 +198,23 @@ func PushArchive(path, target string, opts Options) (*Result, error) {
 		ctx = context.Background()
 	}
 
-	tgt, err := ParseTarget(target, opts.TargetPrefix)
+	// Output from concurrent pushes must not interleave within a line.
+	out = &syncWriter{w: out}
+
+	tgt, err := ParseTarget(target, opts.TargetPrefix, opts.PlainHTTP)
 	if err != nil {
 		return nil, err
 	}
 
-	opener := FileOpener(path)
+	// A gzip-compressed archive is decompressed once; the rest of the function
+	// works on the plain tar.
+	plain, cleanup, err := plainTar(path, out)
+	if err != nil {
+		return nil, fmt.Errorf("%s is not a readable Docker archive: %w", path, err)
+	}
+	defer cleanup()
+
+	opener := FileOpener(plain)
 	images, err := ListImages(opener)
 	if err != nil {
 		return nil, fmt.Errorf("%s is not a readable Docker archive: %w", path, err)
@@ -246,53 +262,87 @@ func PushArchive(path, target string, opts Options) (*Result, error) {
 		return result, err
 	}
 
-	for _, planned := range plan.Images {
-		// Pass the normalized original tag: it is what tarball.Image compares
-		// against manifest.json, and it selects exactly this archive entry.
-		lookup := planned.Mappings[0].Lookup
-		img, err := loadImage(opener, lookup)
-		if err != nil {
-			for _, m := range planned.Mappings {
-				result.Failed = append(result.Failed, Failure{Mapping: m, Err: err})
-				_, _ = fmt.Fprintf(out, "  FAILED %s: %v\n", m.Source, err)
-			}
-			continue
-		}
-
-		for _, m := range planned.Mappings {
-			_, _ = fmt.Fprintf(out, "  Pushing %s -> %s\n", m.Source, m.Dest.Name())
-			if err := remote.Write(m.Dest, img, remoteOpts...); err != nil {
-				err = fmt.Errorf("pushing %s: %w", m.Dest.Name(), err)
-				result.Failed = append(result.Failed, Failure{Mapping: m, Err: err})
-				_, _ = fmt.Fprintf(out, "  FAILED %s: %v\n", m.Source, err)
-				continue
-			}
-			result.Pushed = append(result.Pushed, m)
-		}
+	jobs := opts.Jobs
+	if jobs < 1 {
+		jobs = 1
 	}
+
+	var (
+		mu  sync.Mutex // protects result
+		wg  sync.WaitGroup
+		sem = make(chan struct{}, jobs)
+	)
+	fail := func(m Mapping, err error) {
+		mu.Lock()
+		result.Failed = append(result.Failed, Failure{Mapping: m, Err: err})
+		mu.Unlock()
+		_, _ = fmt.Fprintf(out, "  FAILED %s: %v\n", m.Source, err)
+	}
+
+	for _, planned := range plan.Images {
+		sem <- struct{}{}
+		wg.Add(1)
+		go func(planned PlannedImage) {
+			defer func() { <-sem; wg.Done() }()
+
+			// Pass the normalized original tag: it is what tarball.Image compares
+			// against manifest.json, and it selects exactly this archive entry.
+			img, err := loadImage(opener, planned.Mappings[0].Lookup)
+			if err != nil {
+				for _, m := range planned.Mappings {
+					fail(m, err)
+				}
+				return
+			}
+
+			for _, m := range planned.Mappings {
+				_, _ = fmt.Fprintf(out, "  Pushing %s -> %s\n", m.Source, m.Dest.Name())
+				if err := remote.Write(m.Dest, img, remoteOpts...); err != nil {
+					fail(m, fmt.Errorf("pushing %s: %w", m.Dest.Name(), err))
+					continue
+				}
+				mu.Lock()
+				result.Pushed = append(result.Pushed, m)
+				mu.Unlock()
+			}
+		}(planned)
+	}
+	wg.Wait()
 
 	_, _ = fmt.Fprintf(out, "Pushed %d tag(s), %d failed\n", len(result.Pushed), len(result.Failed))
 	if len(result.Failed) > 0 {
-		var msgs []string
-		for _, f := range result.Failed {
-			msgs = append(msgs, f.Err.Error())
-		}
-		return result, fmt.Errorf("%d of %d tag(s) failed: %s", len(result.Failed), plan.TagCount(), strings.Join(msgs, "; "))
+		return result, fmt.Errorf("%d of %d tag(s) failed (first: %w)", len(result.Failed), plan.TagCount(), result.Failed[0].Err)
 	}
 	return result, nil
+}
+
+// syncWriter serializes writes so lines from concurrent pushes stay intact.
+type syncWriter struct {
+	mu sync.Mutex
+	w  io.Writer
+}
+
+func (s *syncWriter) Write(p []byte) (int, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.w.Write(p)
 }
 
 // PushArchiveAs pushes the single image in the archive at path to the exact
 // reference dest (for example "10.55.1.16:5000/team/app:1.0"). It is meant for
 // archives without usable RepoTags, where no name can be derived from the
-// archive itself. Only Auth, SkipTLSVerify, Transport and Context are used.
+// archive itself. Only Auth, SkipTLSVerify, PlainHTTP, Transport and Context are used.
 func PushArchiveAs(path, dest string, opts Options) error {
 	ctx := opts.Context
 	if ctx == nil {
 		ctx = context.Background()
 	}
 
-	ref, err := name.NewTag(dest)
+	var nameOpts []name.Option
+	if opts.PlainHTTP {
+		nameOpts = append(nameOpts, name.Insecure)
+	}
+	ref, err := name.NewTag(dest, nameOpts...)
 	if err != nil {
 		return fmt.Errorf("invalid destination %q: %w", dest, err)
 	}

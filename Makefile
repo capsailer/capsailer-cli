@@ -20,7 +20,7 @@ endif
 # Set the binary path
 BIN_DIR := bin
 BINARY_PATH := $(BIN_DIR)/$(BINARY_NAME)$(BINARY_SUFFIX)
-SRC_FILES := cmd/capsailer/main.go cmd/capsailer/commands.go
+SRC_FILES := ./cmd/capsailer
 
 # Build variables for release
 PLATFORMS := linux/amd64 linux/arm64 darwin/amd64 darwin/arm64 windows/amd64

@@ -22,8 +22,10 @@ type Target struct {
 
 // ParseTarget builds a Target from a registry (host[:port], optionally with a
 // scheme or a path, for example "https://10.55.1.16:5000/airgap") and an
-// additional path prefix.
-func ParseTarget(registry, prefix string) (Target, error) {
+// additional path prefix. With plainHTTP the registry is contacted over HTTP
+// instead of HTTPS; without it, HTTP is only used for localhost, private
+// network addresses and *.local names.
+func ParseTarget(registry, prefix string, plainHTTP bool) (Target, error) {
 	registry = TrimRegistryURL(registry)
 	if registry == "" {
 		return Target{}, fmt.Errorf("target registry must not be empty")
@@ -34,7 +36,11 @@ func ParseTarget(registry, prefix string) (Target, error) {
 		host, path = registry[:i], registry[i+1:]
 	}
 
-	reg, err := name.NewRegistry(host)
+	var regOpts []name.Option
+	if plainHTTP {
+		regOpts = append(regOpts, name.Insecure)
+	}
+	reg, err := name.NewRegistry(host, regOpts...)
 	if err != nil {
 		return Target{}, fmt.Errorf("invalid target registry %q: %w", host, err)
 	}

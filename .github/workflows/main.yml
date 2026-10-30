@@ -27,7 +27,7 @@ jobs:
 
     - name: Build
       run: |
-        go build -v -o capsailer cmd/capsailer/main.go cmd/capsailer/commands.go
+        go build -v -o capsailer ./cmd/capsailer
         chmod +x capsailer
 
     - name: Run Unit Tests
@@ -58,7 +58,7 @@ jobs:
 
     - name: Build
       run: |
-        go build -v -o capsailer cmd/capsailer/main.go cmd/capsailer/commands.go
+        go build -v -o capsailer ./cmd/capsailer
         chmod +x capsailer
 
     - name: Set up KinD cluster

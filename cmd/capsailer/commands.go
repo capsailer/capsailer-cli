@@ -10,7 +10,9 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"sort"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/capsailer/capsailer-cli/pkg/dockerarchive"
@@ -160,6 +162,37 @@ type pushOptions struct {
 	KeepSourceRegistry bool
 	DryRun             bool
 	SkipTLSVerify      bool
+	PlainHTTP          bool
+	Jobs               int
+}
+
+// passwordEnvVar names the environment variable that supplies the registry
+// password without putting it on the command line.
+const passwordEnvVar = "CAPSAILER_PASSWORD"
+
+// resolvePassword picks the registry password. Order of preference: standard
+// input (--password-stdin), the CAPSAILER_PASSWORD environment variable, then
+// the --password flag. The returned bool is true when the password came from
+// the flag, which is visible in the process list and shell history.
+func resolvePassword(flagValue string, fromStdin bool, stdin io.Reader, getenv func(string) string) (string, bool, error) {
+	if fromStdin {
+		if flagValue != "" {
+			return "", false, fmt.Errorf("--password and --password-stdin cannot be used together")
+		}
+		data, err := io.ReadAll(stdin)
+		if err != nil {
+			return "", false, fmt.Errorf("failed to read password from stdin: %w", err)
+		}
+		password := strings.TrimRight(string(data), "\r\n")
+		if password == "" {
+			return "", false, fmt.Errorf("no password received on stdin")
+		}
+		return password, false, nil
+	}
+	if flagValue != "" {
+		return flagValue, true, nil
+	}
+	return getenv(passwordEnvVar), false, nil
 }
 
 // archiveOptions converts the flags into dockerarchive options. Credentials
@@ -171,6 +204,8 @@ func (po pushOptions) archiveOptions() dockerarchive.Options {
 		KeepSourceRegistry: po.KeepSourceRegistry,
 		DryRun:             po.DryRun,
 		SkipTLSVerify:      po.SkipTLSVerify,
+		PlainHTTP:          po.PlainHTTP,
+		Jobs:               po.Jobs,
 	}
 	if po.Username != "" {
 		opts.Auth = authn.FromConfig(authn.AuthConfig{Username: po.Username, Password: po.Password})
@@ -428,37 +463,40 @@ func pushImagesFromBundle(bundlePath, registryURL string, po pushOptions) error 
 	opts := po.archiveOptions()
 	opts.OmitLibraryNamespace = true
 
-	var failed []string
+	// With --jobs, several tars are pushed at once. Each tar gets its own output
+	// buffer, printed in one piece when it is done, so lines never interleave.
+	jobs := po.Jobs
+	if jobs < 1 {
+		jobs = 1
+	}
+	opts.Jobs = 1
+
+	var (
+		mu     sync.Mutex
+		wg     sync.WaitGroup
+		sem    = make(chan struct{}, jobs)
+		failed []string
+	)
 	for _, imageTar := range imageTars {
-		fmt.Printf("Processing image %s\n", filepath.Base(imageTar))
+		sem <- struct{}{}
+		wg.Add(1)
+		go func(imageTar string) {
+			defer func() { <-sem; wg.Done() }()
 
-		// The destination comes from the RepoTags in the tar's manifest.json.
-		res, err := dockerarchive.PushArchive(imageTar, registryURL, opts)
-		if err == nil {
-			continue
-		}
+			var buf bytes.Buffer
+			err := pushBundleTar(imageTar, registryURL, opts, po.DryRun, &buf)
 
-		// Only archives without any usable RepoTag fall back to deriving the
-		// destination from the file name.
-		if res != nil && res.Plan != nil && res.Plan.TagCount() == 0 {
-			targetRef := legacyTargetRef(imageTar, registryURL)
-			fmt.Printf("No usable RepoTags in %s, falling back to file name: %s\n", filepath.Base(imageTar), targetRef)
-			if po.DryRun {
-				continue
-			}
-			if err := dockerarchive.PushArchiveAs(imageTar, targetRef, opts); err != nil {
-				err = fmt.Errorf("%s: %w", filepath.Base(imageTar), err)
+			mu.Lock()
+			defer mu.Unlock()
+			_, _ = os.Stdout.Write(buf.Bytes())
+			if err != nil {
 				fmt.Printf("Error: %v\n", err)
 				failed = append(failed, err.Error())
-				continue
 			}
-			fmt.Printf("Successfully pushed image: %s\n", targetRef)
-			continue
-		}
-
-		fmt.Printf("Error: %s: %v\n", filepath.Base(imageTar), err)
-		failed = append(failed, fmt.Sprintf("%s: %v", filepath.Base(imageTar), err))
+		}(imageTar)
 	}
+	wg.Wait()
+	sort.Strings(failed)
 
 	if len(failed) > 0 {
 		return fmt.Errorf("%d of %d image tar(s) failed:\n  %s", len(failed), len(imageTars), strings.Join(failed, "\n  "))
@@ -470,6 +508,36 @@ func pushImagesFromBundle(bundlePath, registryURL string, po pushOptions) error 
 		fmt.Println("All images from bundle have been pushed.")
 	}
 	return nil
+}
+
+// pushBundleTar pushes one image tar from a bundle, writing progress to out.
+func pushBundleTar(imageTar, registryURL string, opts dockerarchive.Options, dryRun bool, out io.Writer) error {
+	base := filepath.Base(imageTar)
+	_, _ = fmt.Fprintf(out, "Processing image %s\n", base)
+	opts.Out = out
+
+	// The destination comes from the RepoTags in the tar's manifest.json.
+	res, err := dockerarchive.PushArchive(imageTar, registryURL, opts)
+	if err == nil {
+		return nil
+	}
+
+	// Only archives without any usable RepoTag fall back to deriving the
+	// destination from the file name.
+	if res != nil && res.Plan != nil && res.Plan.TagCount() == 0 {
+		targetRef := legacyTargetRef(imageTar, registryURL)
+		_, _ = fmt.Fprintf(out, "No usable RepoTags in %s, falling back to file name: %s\n", base, targetRef)
+		if dryRun {
+			return nil
+		}
+		if err := dockerarchive.PushArchiveAs(imageTar, targetRef, opts); err != nil {
+			return fmt.Errorf("%s: %w", base, err)
+		}
+		_, _ = fmt.Fprintf(out, "Successfully pushed image: %s\n", targetRef)
+		return nil
+	}
+
+	return fmt.Errorf("%s: %w", base, err)
 }
 
 // legacyTargetRef derives a destination from an image tar's file name
@@ -947,7 +1015,10 @@ nutanix/nai-api:v2.8.1 is pushed as <registry>/nutanix/nai-api:v2.8.1.`,
 			kubeconfigPath, _ := cmd.Flags().GetString("kubeconfig")
 			externalRegistry, _ := cmd.Flags().GetString("external-registry")
 			username, _ := cmd.Flags().GetString("username")
-			password, _ := cmd.Flags().GetString("password")
+			passwordFlag, _ := cmd.Flags().GetString("password")
+			passwordStdin, _ := cmd.Flags().GetBool("password-stdin")
+			plainHTTP, _ := cmd.Flags().GetBool("plain-http")
+			jobs, _ := cmd.Flags().GetInt("jobs")
 			targetPrefix, _ := cmd.Flags().GetString("target-prefix")
 			keepSourceRegistry, _ := cmd.Flags().GetBool("keep-source-registry")
 			dryRun, _ := cmd.Flags().GetBool("dry-run")
@@ -957,6 +1028,14 @@ nutanix/nai-api:v2.8.1 is pushed as <registry>/nutanix/nai-api:v2.8.1.`,
 				return fmt.Errorf("either --image, --bundle, or --external-registry must be specified")
 			}
 
+			password, fromFlag, err := resolvePassword(passwordFlag, passwordStdin, cmd.InOrStdin(), os.Getenv)
+			if err != nil {
+				return err
+			}
+			if fromFlag {
+				fmt.Fprintf(os.Stderr, "Warning: --password is visible in the process list and shell history; use --password-stdin or %s instead.\n", passwordEnvVar)
+			}
+
 			return runPush(image, bundlePath, namespace, kubeconfigPath, externalRegistry, pushOptions{
 				Username:           username,
 				Password:           password,
@@ -964,6 +1043,8 @@ nutanix/nai-api:v2.8.1 is pushed as <registry>/nutanix/nai-api:v2.8.1.`,
 				KeepSourceRegistry: keepSourceRegistry,
 				DryRun:             dryRun,
 				SkipTLSVerify:      skipTLSVerify,
+				PlainHTTP:          plainHTTP,
+				Jobs:               jobs,
 			})
 		},
 	}
@@ -975,11 +1056,14 @@ nutanix/nai-api:v2.8.1 is pushed as <registry>/nutanix/nai-api:v2.8.1.`,
 	pushCmd.Flags().String("kubeconfig", "", "Path to kubeconfig file")
 	pushCmd.Flags().String("external-registry", "", "External registry to push images to (e.g., artifactory.example.com)")
 	pushCmd.Flags().String("username", "", "Username for authentication with external registry")
-	pushCmd.Flags().String("password", "", "Password for authentication with external registry")
+	pushCmd.Flags().String("password", "", "Password for authentication with external registry (visible in the process list; prefer --password-stdin)")
+	pushCmd.Flags().Bool("password-stdin", false, "Read the registry password from standard input (the "+passwordEnvVar+" environment variable is also honored)")
 	pushCmd.Flags().String("target-prefix", "", "Repository path placed in front of every pushed image (e.g., airgap)")
 	pushCmd.Flags().Bool("keep-source-registry", false, "Keep an explicit source registry as a path element (quay.io/foo/bar becomes <registry>/quay.io/foo/bar)")
 	pushCmd.Flags().Bool("dry-run", false, "Print the source -> destination mapping for --bundle without pushing")
 	pushCmd.Flags().Bool("skip-tls-verify", false, "Skip TLS certificate verification when pushing to the registry")
+	pushCmd.Flags().Bool("plain-http", false, "Contact the registry over HTTP instead of HTTPS")
+	pushCmd.Flags().Int("jobs", 1, "Number of images to push in parallel")
 	// Either image or bundle must be specified, but not marking either as required individually
 
 	// Add commands to root

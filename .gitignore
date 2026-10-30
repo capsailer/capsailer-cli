@@ -4,7 +4,7 @@
 *.dll
 *.so
 *.dylib
-capsailer
+/capsailer
 
 # Test binary, built with `go test -c`
 *.test
@@ -20,7 +20,8 @@ coverage.txt
 *.tar.gz
 *.tar
 *.tgz
-build/
+/build/
+/bin/
 dist/
 
 # IDE files
