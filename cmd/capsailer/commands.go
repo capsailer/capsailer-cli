@@ -242,15 +242,6 @@ func runPush(image, bundlePath, namespace, kubeconfigPath string, externalRegist
 		// Use the external registry URL
 		fmt.Printf("Using external registry: %s\n", externalRegistry)
 		registryURL = externalRegistry
-
-		// The docker CLI is only needed for --image, which shells out to
-		// 'docker push'. Bundle pushes pass the credentials directly.
-		if po.Username != "" && image != "" {
-			fmt.Println("Authenticating with registry...")
-			if err := loginToRegistry(externalRegistry, po.Username, po.Password); err != nil {
-				return fmt.Errorf("failed to authenticate with registry: %w", err)
-			}
-		}
 	} else {
 		// Get registry URL from the Kubernetes service
 		var kubectlArgs []string
@@ -324,77 +315,27 @@ func runPush(image, bundlePath, namespace, kubeconfigPath string, externalRegist
 		return nil
 	} else if image != "" {
 		// Push a single image
-		return pushSingleImage(image, registryURL)
+		return pushSingleImage(image, registryURL, po)
 	}
 
 	return fmt.Errorf("either --image or --bundle must be specified")
 }
 
-// loginToRegistry attempts to authenticate with an external registry
-func loginToRegistry(registry, username, password string) error {
-	// Try to authenticate using Docker CLI if available
-	if checkCommandAvailable("docker") {
-		fmt.Println("Using Docker CLI for authentication...")
-		loginCmd := exec.Command("docker", "login", registry, "-u", username, "--password-stdin")
-		loginCmd.Stdin = strings.NewReader(password)
-		loginCmd.Stdout = os.Stdout
-		loginCmd.Stderr = os.Stderr
-
-		if err := loginCmd.Run(); err != nil {
-			return fmt.Errorf("docker login failed: %w", err)
-		}
-		fmt.Println("Successfully authenticated with Docker CLI")
-		return nil
-	}
-
-	// If Docker is not available, we'll just use the credentials when pushing
-	// We can't easily verify the credentials without making an actual API call
-	fmt.Println("Docker CLI not available, will use credentials directly when pushing images")
-	return nil
-}
-
-// pushSingleImage pushes a single image to the registry
-func pushSingleImage(image, registryURL string) error {
+// pushSingleImage pushes an image from the local Docker daemon to the registry.
+// The daemon is read through its API; the docker command line client is not
+// needed. The destination keeps the full repository path
+// (nutanix/nai-api:v2 -> <registry>/nutanix/nai-api:v2).
+func pushSingleImage(image, registryURL string, po pushOptions) error {
 	fmt.Printf("Pushing single image %s to registry\n", image)
 
-	// Check if image exists locally
-	fmt.Printf("Checking if image %s exists locally...\n", image)
-	inspectCmd := exec.Command("docker", "image", "inspect", image)
-	if err := inspectCmd.Run(); err != nil {
-		return fmt.Errorf("image %s not found locally: %w", image, err)
-	}
-
-	// Create a tagged version for the registry
-	parts := strings.Split(image, "/")
-	var imageName string
-	if len(parts) > 1 {
-		imageName = parts[len(parts)-1]
-	} else {
-		imageName = image
-	}
-
-	targetImage := fmt.Sprintf("%s/%s", registryURL, imageName)
-	fmt.Printf("Tagging image as %s\n", targetImage)
-
-	tagCmd := exec.Command("docker", "tag", image, targetImage)
-	tagCmd.Stdout = os.Stdout
-	tagCmd.Stderr = os.Stderr
-	if err := tagCmd.Run(); err != nil {
-		return fmt.Errorf("failed to tag image: %w", err)
-	}
-
-	// Push the image to the registry
-	fmt.Printf("Pushing image to registry at %s\n", registryURL)
-	pushCmd := exec.Command("docker", "push", targetImage)
-	pushCmd.Stdout = os.Stdout
-	pushCmd.Stderr = os.Stderr
-	if err := pushCmd.Run(); err != nil {
+	opts := po.archiveOptions()
+	m, err := dockerarchive.PushDaemonImage(image, registryURL, opts)
+	if err != nil {
 		return fmt.Errorf("failed to push image: %w", err)
 	}
 
 	fmt.Printf("Successfully pushed %s to registry\n", image)
-	fmt.Printf("Image is now available as: %s\n", targetImage)
-
+	fmt.Printf("Image is now available as: %s\n", m.Dest.Name())
 	return nil
 }
 
@@ -559,12 +500,6 @@ func extractBundle(bundlePath, dir string) error {
 		OutputDir:  dir,
 		Quiet:      true,
 	}).Unpack()
-}
-
-// checkCommandAvailable checks if a command is available in the PATH
-func checkCommandAvailable(cmd string) bool {
-	_, err := exec.LookPath(cmd)
-	return err == nil
 }
 
 // publishChartsFromBundle publishes Helm charts from a bundle to a chart repository
@@ -1050,7 +985,7 @@ nutanix/nai-api:v2.8.1 is pushed as <registry>/nutanix/nai-api:v2.8.1.`,
 	}
 
 	// Add flags to push command
-	pushCmd.Flags().String("image", "", "Container image to push (e.g., nginx:latest)")
+	pushCmd.Flags().String("image", "", "Image from the local Docker daemon to push (e.g., nginx:latest)")
 	pushCmd.Flags().String("bundle", "", "Path to a Capsailer bundle (file or directory) or a 'docker save' .tar archive to push all images from")
 	pushCmd.Flags().String("namespace", "capsailer-registry", "Kubernetes namespace where the registry is deployed")
 	pushCmd.Flags().String("kubeconfig", "", "Path to kubeconfig file")

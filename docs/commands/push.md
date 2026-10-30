@@ -36,7 +36,7 @@ Unlike many similar tools, Capsailer doesn't rely on external dependencies like 
 | `--plain-http` | Contact the registry over HTTP instead of HTTPS |
 | `--jobs` | Number of images to push in parallel (default `1`) |
 | `--skip-tls-verify` | Skip TLS certificate verification when pushing to the registry. TLS is verified by default |
-| `--image` | Push only a specific image from the bundle |
+| `--image` | Push an image from the local Docker daemon (read through the Docker API; the `docker` command is not needed). The full repository path is kept: `nutanix/nai-api:v2` becomes `<registry>/nutanix/nai-api:v2` |
 | `--target-prefix` | Repository path placed in front of every pushed image, for example `airgap` |
 | `--keep-source-registry` | Keep an explicit source registry as a path element (`quay.io/foo/bar` becomes `<registry>/quay.io/foo/bar`) |
 | `--dry-run` | Print the `source -> destination` mapping for `--bundle` and push nothing. Needs no cluster access when `--external-registry` is not given |
