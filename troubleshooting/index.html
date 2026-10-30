@@ -1,0 +1,1628 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Documentation for capsailer, CLI tool for delivering Kubernetes applications into air-gapped environments">
+      
+      
+      
+        <link rel="canonical" href="https://capsailer.github.io/capsailer-cli/troubleshooting/">
+      
+      
+        <link rel="prev" href="../limitations/">
+      
+      
+        <link rel="next" href="../contributing/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/images/favicon.ico">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.0">
+    
+    
+      
+        <title>Troubleshooting - Documentation</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="black" data-md-color-accent="blue">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#troubleshooting" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href=".." title="Documentation" class="md-header__button md-logo" aria-label="Documentation" data-md-component="logo">
+      
+  <img src="../assets/images/logo.png" alt="logo">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Documentation
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Troubleshooting
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="black" data-md-color-accent="blue"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M17 7H7a5 5 0 0 0-5 5 5 5 0 0 0 5 5h10a5 5 0 0 0 5-5 5 5 0 0 0-5-5m0 8a3 3 0 0 1-3-3 3 3 0 0 1 3-3 3 3 0 0 1 3 3 3 3 0 0 1-3 3"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="black" data-md-color-accent="blue"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M17 6H7c-3.31 0-6 2.69-6 6s2.69 6 6 6h10c3.31 0 6-2.69 6-6s-2.69-6-6-6m0 10H7c-2.21 0-4-1.79-4-4s1.79-4 4-4h10c2.21 0 4 1.79 4 4s-1.79 4-4 4M7 9c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/capsailer/capsailer-cli" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    capsailer-cli
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="Documentation" class="md-nav__button md-logo" aria-label="Documentation" data-md-component="logo">
+      
+  <img src="../assets/images/logo.png" alt="logo">
+
+    </a>
+    Documentation
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/capsailer/capsailer-cli" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    capsailer-cli
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../getting-started/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Getting Started
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    User Guide
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    User Guide
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../user-guide/installation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Installation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../user-guide/creating-manifests/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Creating Manifests
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../user-guide/building-bundles/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Building Bundles
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../user-guide/air-gapped-deployment/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Air-Gapped Deployment
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Command Reference
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Command Reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../commands/overview/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../commands/init/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    init
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../commands/build/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    build
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../commands/registry/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    registry
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../commands/push/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    push
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../commands/unpack/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    unpack
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Examples
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../limitations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Limitations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Troubleshooting
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Troubleshooting
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#building" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Building
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Building">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#failed-to-pull-image-manifest_unknown-or-404" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        failed to pull image: ... MANIFEST_UNKNOWN or 404
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#failed-to-pull-image-unauthorized" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        failed to pull image: ... UNAUTHORIZED
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#chart-name-not-found-in-repository-or-chart-version-x-not-found-for-name" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        chart &lt;name&gt; not found in repository or chart version &lt;x&gt; not found for &lt;name&gt;
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#registry-url-is-required-when-rewriting-image-references" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        registry URL is required when rewriting image references
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#a-chart-installs-but-its-pods-cannot-pull-an-image" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A chart installs, but its pods cannot pull an image
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#pushing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Pushing
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Pushing">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#http-server-gave-http-response-to-https-client-or-connection-refused-on-port-443" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        http: server gave HTTP response to HTTPS client, or connection refused on port 443
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#x509-certificate-signed-by-unknown-authority" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        x509: certificate signed by unknown authority
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#unauthorized-or-401" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        UNAUTHORIZED or 401
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#denied-or-403-or-name_unknown" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        DENIED or 403, or NAME_UNKNOWN
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#n-tags-would-overwrite-another-image-at-the-same-destination-nothing-was-pushed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        N tag(s) would overwrite another image at the same destination; nothing was pushed
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#no-pushable-images-found-in" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        no pushable images found in ...
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#is-not-a-readable-docker-archive" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ... is not a readable Docker archive
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#-dry-run-is-only-supported-together-with-bundle" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        --dry-run is only supported together with --bundle
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#failed-to-get-registry-service-or-registry-service-not-found-in-namespace" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        failed to get registry service or registry service not found in namespace ...
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#image-not-found-in-the-local-docker-daemon" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        image ... not found in the local Docker daemon
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#some-images-failed-but-others-were-pushed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Some images failed but others were pushed
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#in-the-cluster" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        In the Cluster
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="In the Cluster">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#errimagepull-or-imagepullbackoff-for-a-pushed-image" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ErrImagePull or ImagePullBackOff for a pushed image
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#exec-format-error-in-a-pod" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        exec format error in a pod
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#the-built-in-registry-cannot-be-pulled-from-by-name" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The built-in registry cannot be pulled from by name
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#unpacking" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Unpacking
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Unpacking">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#unpack-overwrote-my-manifestyaml" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        unpack overwrote my manifest.yaml
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#unpack-rejects-a-bundle" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        unpack rejects a bundle
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../contributing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Contributing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#building" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Building
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Building">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#failed-to-pull-image-manifest_unknown-or-404" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        failed to pull image: ... MANIFEST_UNKNOWN or 404
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#failed-to-pull-image-unauthorized" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        failed to pull image: ... UNAUTHORIZED
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#chart-name-not-found-in-repository-or-chart-version-x-not-found-for-name" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        chart &lt;name&gt; not found in repository or chart version &lt;x&gt; not found for &lt;name&gt;
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#registry-url-is-required-when-rewriting-image-references" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        registry URL is required when rewriting image references
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#a-chart-installs-but-its-pods-cannot-pull-an-image" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A chart installs, but its pods cannot pull an image
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#pushing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Pushing
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Pushing">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#http-server-gave-http-response-to-https-client-or-connection-refused-on-port-443" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        http: server gave HTTP response to HTTPS client, or connection refused on port 443
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#x509-certificate-signed-by-unknown-authority" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        x509: certificate signed by unknown authority
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#unauthorized-or-401" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        UNAUTHORIZED or 401
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#denied-or-403-or-name_unknown" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        DENIED or 403, or NAME_UNKNOWN
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#n-tags-would-overwrite-another-image-at-the-same-destination-nothing-was-pushed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        N tag(s) would overwrite another image at the same destination; nothing was pushed
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#no-pushable-images-found-in" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        no pushable images found in ...
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#is-not-a-readable-docker-archive" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ... is not a readable Docker archive
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#-dry-run-is-only-supported-together-with-bundle" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        --dry-run is only supported together with --bundle
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#failed-to-get-registry-service-or-registry-service-not-found-in-namespace" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        failed to get registry service or registry service not found in namespace ...
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#image-not-found-in-the-local-docker-daemon" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        image ... not found in the local Docker daemon
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#some-images-failed-but-others-were-pushed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Some images failed but others were pushed
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#in-the-cluster" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        In the Cluster
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="In the Cluster">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#errimagepull-or-imagepullbackoff-for-a-pushed-image" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ErrImagePull or ImagePullBackOff for a pushed image
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#exec-format-error-in-a-pod" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        exec format error in a pod
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#the-built-in-registry-cannot-be-pulled-from-by-name" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The built-in registry cannot be pulled from by name
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#unpacking" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Unpacking
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Unpacking">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#unpack-overwrote-my-manifestyaml" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        unpack overwrote my manifest.yaml
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#unpack-rejects-a-bundle" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        unpack rejects a bundle
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="troubleshooting">Troubleshooting</h1>
+<p>Find your message below. Run <code>push</code> with <code>--dry-run</code> first to see names without uploading anything.</p>
+<h2 id="building">Building</h2>
+<h3 id="failed-to-pull-image-manifest_unknown-or-404"><code>failed to pull image: ... MANIFEST_UNKNOWN</code> or <code>404</code></h3>
+<p>The image or tag does not exist on that registry. Check the spelling, and check whether the publisher moved it. For example, Bitnami images that used to be under <code>bitnami/</code> are now under <code>bitnamilegacy/</code>, so older Bitnami chart versions refer to images that are gone.</p>
+<h3 id="failed-to-pull-image-unauthorized"><code>failed to pull image: ... UNAUTHORIZED</code></h3>
+<p>The image is private. Run <code>docker login &lt;registry&gt;</code> on the build machine. <code>build</code> reads <code>~/.docker/config.json</code>.</p>
+<h3 id="chart-name-not-found-in-repository-or-chart-version-x-not-found-for-name"><code>chart &lt;name&gt; not found in repository</code> or <code>chart version &lt;x&gt; not found for &lt;name&gt;</code></h3>
+<p>The <code>repo</code> URL is wrong, or that version is not in the repository's <code>index.yaml</code>. List versions with <code>helm search repo &lt;name&gt; --versions</code> after <code>helm repo add</code>.</p>
+<h3 id="registry-url-is-required-when-rewriting-image-references"><code>registry URL is required when rewriting image references</code></h3>
+<p><code>--rewrite-image-references</code> needs <code>--registry-url</code>.</p>
+<h3 id="a-chart-installs-but-its-pods-cannot-pull-an-image">A chart installs, but its pods cannot pull an image</h3>
+<p>The image is not in the bundle. Capsailer only bundles what the manifest lists. See <a href="../user-guide/creating-manifests/#finding-the-images-a-chart-needs">Finding the images a chart needs</a>.</p>
+<h2 id="pushing">Pushing</h2>
+<h3 id="http-server-gave-http-response-to-https-client-or-connection-refused-on-port-443"><code>http: server gave HTTP response to HTTPS client</code>, or <code>connection refused</code> on port 443</h3>
+<p>The registry speaks plain HTTP. Add <code>--plain-http</code>.</p>
+<h3 id="x509-certificate-signed-by-unknown-authority"><code>x509: certificate signed by unknown authority</code></h3>
+<p>The registry uses a certificate your machine does not trust. Add the CA to your system trust store, or for a quick test add <code>--skip-tls-verify</code>.</p>
+<h3 id="unauthorized-or-401"><code>UNAUTHORIZED</code> or <code>401</code></h3>
+<p>Pass <code>--username</code> and <code>--password-stdin</code>, or run <code>docker login &lt;registry&gt;</code> first. Without <code>--username</code>, credentials come from <code>~/.docker/config.json</code>. If you use <code>--password-stdin</code>, check that the file or pipe holds only the password.</p>
+<h3 id="denied-or-403-or-name_unknown"><code>DENIED</code> or <code>403</code>, or <code>NAME_UNKNOWN</code></h3>
+<p>The user may not push to that path, or the project does not exist. In Harbor, create the project first. If the destination is <code>harbor.example.com/nai/nutanix/nai-api</code>, the project is <code>nai</code>.</p>
+<h3 id="n-tags-would-overwrite-another-image-at-the-same-destination-nothing-was-pushed"><code>N tag(s) would overwrite another image at the same destination; nothing was pushed</code></h3>
+<p>Two different images would get the same name. For example <code>quay.io/foo/bar:1</code> and <code>docker.io/foo/bar:1</code> both become <code>&lt;registry&gt;/foo/bar:1</code>. Nothing was uploaded. Remove one image from the bundle, or push with <code>--keep-source-registry</code> to keep the source registry in the name. Note that <code>--keep-source-registry</code> makes the names differ from those in charts rewritten by <code>build</code>.</p>
+<h3 id="no-pushable-images-found-in"><code>no pushable images found in ...</code></h3>
+<p>The archive has no image with a name. Entries without a <code>RepoTag</code>, and images pulled by digest, are skipped. Re-save the images with a tag (<code>docker tag</code> before <code>docker save</code>).</p>
+<h3 id="is-not-a-readable-docker-archive"><code>... is not a readable Docker archive</code></h3>
+<p><code>--bundle</code> points to something that is not a <code>docker save</code> file. Check that the file is complete (compare the size and checksum with the source) and is a <code>.tar</code> or <code>.tar.gz</code>.</p>
+<h3 id="-dry-run-is-only-supported-together-with-bundle"><code>--dry-run is only supported together with --bundle</code></h3>
+<p>Dry run previews a bundle or archive. It does not work with <code>--image</code>.</p>
+<h3 id="failed-to-get-registry-service-or-registry-service-not-found-in-namespace"><code>failed to get registry service</code> or <code>registry service not found in namespace ...</code></h3>
+<p>You did not use <code>--external-registry</code>, so <code>push</code> looked for the built-in registry with <code>kubectl</code>. Either run <code>capsailer registry</code> first, check <code>--namespace</code> and <code>--kubeconfig</code>, or add <code>--external-registry &lt;host&gt;</code>.</p>
+<h3 id="image-not-found-in-the-local-docker-daemon"><code>image ... not found in the local Docker daemon</code></h3>
+<p><code>push --image</code> reads images from your local Docker daemon. Check <code>docker images</code>, and that the daemon is running.</p>
+<h3 id="some-images-failed-but-others-were-pushed">Some images failed but others were pushed</h3>
+<p>A failure on one image does not stop the others. The command prints each failure and exits with an error at the end. Fix the cause and run the same command again. Existing images are re-checked, and layers the registry already has are not uploaded again.</p>
+<h2 id="in-the-cluster">In the Cluster</h2>
+<h3 id="errimagepull-or-imagepullbackoff-for-a-pushed-image"><code>ErrImagePull</code> or <code>ImagePullBackOff</code> for a pushed image</h3>
+<p>Check, in this order:</p>
+<ol>
+<li><strong>The name.</strong> <code>kubectl describe pod</code> shows the image the pod asks for. It must match a name <code>push</code> printed. Use <code>curl &lt;registry&gt;/v2/_catalog</code> to see what the registry holds.</li>
+<li><strong>Reachability.</strong> The nodes (not your laptop) must be able to reach the registry address.</li>
+<li><strong>HTTP or TLS.</strong> If the registry is plain HTTP or has a private CA, the container runtime on every node must be configured to accept it.</li>
+<li><strong>Credentials.</strong> If the registry needs a login, the pods need an image pull secret.</li>
+</ol>
+<h3 id="exec-format-error-in-a-pod"><code>exec format error</code> in a pod</h3>
+<p>The node is not <code>linux/amd64</code>. Bundles only contain <code>linux/amd64</code> images. See <a href="../limitations/#images">Limitations</a>.</p>
+<h3 id="the-built-in-registry-cannot-be-pulled-from-by-name">The built-in registry cannot be pulled from by name</h3>
+<p>Node runtimes do not use cluster DNS, so <code>registry.&lt;namespace&gt;.svc.cluster.local</code> does not work for them. Use the service's ClusterIP or a NodePort for <code>--registry-url</code>. See <a href="../commands/registry/#pulling-from-the-registry">Pulling from the registry</a>.</p>
+<h2 id="unpacking">Unpacking</h2>
+<h3 id="unpack-overwrote-my-manifestyaml"><code>unpack</code> overwrote my <code>manifest.yaml</code></h3>
+<p><code>unpack</code> extracts into the current directory. Run it in an empty one.</p>
+<h3 id="unpack-rejects-a-bundle"><code>unpack</code> rejects a bundle</h3>
+<p>Bundles with absolute paths, <code>..</code> segments or links that point outside the target directory are refused on purpose. Use bundles from <code>capsailer build</code>.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Copyright &copy; 2025 capsailer
+    </div>
+  
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.instant", "navigation.tracking", "navigation.indexes", "content.code.copy"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.c21346df.min.js"></script>
+      
+    
+  </body>
+</html>

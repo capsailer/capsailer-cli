@@ -611,10 +611,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#available-commands" class="md-nav__link">
+  <a href="#typical-workflow" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Available Commands
+        Typical Workflow
       
     </span>
   </a>
@@ -622,10 +622,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#global-flags" class="md-nav__link">
+  <a href="#flags" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Global Flags
+        Flags
       
     </span>
   </a>
@@ -633,10 +633,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#command-usage" class="md-nav__link">
+  <a href="#exit-codes" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Command Usage
+        Exit Codes
       
     </span>
   </a>
@@ -644,10 +644,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#command-workflow" class="md-nav__link">
+  <a href="#shell-completion" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Command Workflow
+        Shell Completion
       
     </span>
   </a>
@@ -844,6 +844,60 @@
   
   
     <li class="md-nav__item">
+      <a href="../../limitations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Limitations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../troubleshooting/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Troubleshooting
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../contributing/" class="md-nav__link">
         
   
@@ -891,10 +945,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#available-commands" class="md-nav__link">
+  <a href="#typical-workflow" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Available Commands
+        Typical Workflow
       
     </span>
   </a>
@@ -902,10 +956,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#global-flags" class="md-nav__link">
+  <a href="#flags" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Global Flags
+        Flags
       
     </span>
   </a>
@@ -913,10 +967,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#command-usage" class="md-nav__link">
+  <a href="#exit-codes" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Command Usage
+        Exit Codes
       
     </span>
   </a>
@@ -924,10 +978,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#command-workflow" class="md-nav__link">
+  <a href="#shell-completion" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Command Workflow
+        Shell Completion
       
     </span>
   </a>
@@ -955,8 +1009,6 @@
 
 
 <h1 id="command-reference">Command Reference</h1>
-<p>Capsailer provides several commands for managing container images and Helm charts in air-gapped environments.</p>
-<h2 id="available-commands">Available Commands</h2>
 <table>
 <thead>
 <tr>
@@ -966,29 +1018,40 @@
 </thead>
 <tbody>
 <tr>
-<td><code>init</code></td>
-<td>Validate and normalize the manifest</td>
+<td><a href="../init/"><code>init</code></a></td>
+<td>Check a manifest and show a summary</td>
 </tr>
 <tr>
-<td><code>build</code></td>
-<td>Download and package images and charts</td>
+<td><a href="../build/"><code>build</code></a></td>
+<td>Download images and charts into a bundle</td>
 </tr>
 <tr>
-<td><code>registry</code></td>
-<td>Deploy a standalone Docker registry in a Kubernetes cluster</td>
+<td><a href="../registry/"><code>registry</code></a></td>
+<td>Deploy a registry and ChartMuseum in Kubernetes</td>
 </tr>
 <tr>
-<td><code>push</code></td>
-<td>Push container images to the registry</td>
+<td><a href="../push/"><code>push</code></a></td>
+<td>Push images (and charts, for the built-in registry)</td>
 </tr>
 <tr>
-<td><code>unpack</code></td>
-<td>Extract bundle and set up local registry</td>
+<td><a href="../unpack/"><code>unpack</code></a></td>
+<td>Extract a bundle into the current directory</td>
 </tr>
 </tbody>
 </table>
-<h2 id="global-flags">Global Flags</h2>
-<p>These flags are available for all commands:</p>
+<h2 id="typical-workflow">Typical Workflow</h2>
+<p>On a connected machine:</p>
+<ol>
+<li><code>init</code> to check your manifest</li>
+<li><code>build</code> to create the bundle</li>
+</ol>
+<p>In the air-gapped environment, either:</p>
+<ul>
+<li><strong>Registry you already have</strong>: <code>push --external-registry &lt;host&gt;</code>, then <code>helm install</code> from the charts in the bundle (<code>unpack</code> extracts them).</li>
+<li><strong>Registry deployed by Capsailer</strong>: <code>registry</code>, then <code>push --namespace &lt;ns&gt;</code>. Charts are published to ChartMuseum as well.</li>
+</ul>
+<h2 id="flags">Flags</h2>
+<p>Every command accepts:</p>
 <table>
 <thead>
 <tr>
@@ -998,36 +1061,18 @@
 </thead>
 <tbody>
 <tr>
-<td><code>--help</code></td>
+<td><code>-h</code>, <code>--help</code></td>
 <td>Show help for the command</td>
-</tr>
-<tr>
-<td><code>--kubeconfig</code></td>
-<td>Path to the kubeconfig file</td>
-</tr>
-<tr>
-<td><code>--namespace</code></td>
-<td>Kubernetes namespace to use</td>
-</tr>
-<tr>
-<td><code>--verbose</code></td>
-<td>Enable verbose output</td>
 </tr>
 </tbody>
 </table>
-<h2 id="command-usage">Command Usage</h2>
-<p>Each command has its own set of flags and arguments. You can see the available options for a command by running:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>capsailer<span class="w"> </span><span class="o">[</span>command<span class="o">]</span><span class="w"> </span>--help
+<p>The root command also accepts <code>-v</code>, <code>--version</code>.</p>
+<p>Other flags belong to individual commands. <code>--kubeconfig</code> and <code>--namespace</code> exist on <code>registry</code> and <code>push</code> only. Run <code>capsailer &lt;command&gt; --help</code> to see exactly what a command accepts.</p>
+<h2 id="exit-codes">Exit Codes</h2>
+<p>All commands exit with <code>0</code> on success and <code>1</code> on any error. The error message is printed to standard output.</p>
+<h2 id="shell-completion">Shell Completion</h2>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>capsailer<span class="w"> </span>completion<span class="w"> </span>bash<span class="w"> </span>&gt;<span class="w"> </span>/etc/bash_completion.d/capsailer<span class="w">    </span><span class="c1"># or zsh, fish, powershell</span>
 </code></pre></div>
-<h2 id="command-workflow">Command Workflow</h2>
-<p>The typical workflow for using Capsailer commands is:</p>
-<ol>
-<li><code>init</code>: Validate your manifest file</li>
-<li><code>build</code>: Build a bundle from the manifest</li>
-<li><code>registry</code>: Deploy a registry in the air-gapped environment</li>
-<li><code>push</code>: Push artifacts from the bundle to the registry</li>
-</ol>
-<p>For more details on each command, see the individual command reference pages. </p>
 
 
 

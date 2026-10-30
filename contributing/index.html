@@ -13,7 +13,7 @@
         <link rel="canonical" href="https://capsailer.github.io/capsailer-cli/contributing/">
       
       
-        <link rel="prev" href="../examples/">
+        <link rel="prev" href="../troubleshooting/">
       
       
       
@@ -746,6 +746,60 @@
       
   
   
+  
+  
+    <li class="md-nav__item">
+      <a href="../limitations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Limitations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../troubleshooting/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Troubleshooting
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
     
   
   
@@ -809,38 +863,32 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#getting-started" class="md-nav__link">
+  <a href="#development-setup" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Getting Started
+        Development Setup
       
     </span>
   </a>
-  
-    <nav class="md-nav" aria-label="Getting Started">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#fork-and-clone-the-repository" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Fork and Clone the Repository
-      
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
   
 </li>
       
         <li class="md-nav__item">
-  <a href="#development-environment" class="md-nav__link">
+  <a href="#project-layout" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Development Environment
+        Project Layout
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#tests" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Tests
       
     </span>
   </a>
@@ -859,10 +907,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#testing" class="md-nav__link">
+  <a href="#documentation" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Testing
+        Documentation
       
     </span>
   </a>
@@ -881,10 +929,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#issues" class="md-nav__link">
+  <a href="#releases" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Issues
+        Releases
       
     </span>
   </a>
@@ -892,10 +940,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#feature-requests" class="md-nav__link">
+  <a href="#issues" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Feature Requests
+        Issues
       
     </span>
   </a>
@@ -948,38 +996,32 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#getting-started" class="md-nav__link">
+  <a href="#development-setup" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Getting Started
+        Development Setup
       
     </span>
   </a>
-  
-    <nav class="md-nav" aria-label="Getting Started">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#fork-and-clone-the-repository" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Fork and Clone the Repository
-      
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
   
 </li>
       
         <li class="md-nav__item">
-  <a href="#development-environment" class="md-nav__link">
+  <a href="#project-layout" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Development Environment
+        Project Layout
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#tests" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Tests
       
     </span>
   </a>
@@ -998,10 +1040,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#testing" class="md-nav__link">
+  <a href="#documentation" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Testing
+        Documentation
       
     </span>
   </a>
@@ -1020,10 +1062,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#issues" class="md-nav__link">
+  <a href="#releases" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Issues
+        Releases
       
     </span>
   </a>
@@ -1031,10 +1073,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#feature-requests" class="md-nav__link">
+  <a href="#issues" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Feature Requests
+        Issues
       
     </span>
   </a>
@@ -1073,69 +1115,106 @@
 
 
 <h1 id="contributing">Contributing</h1>
-<p>Contributions to Capsailer are welcome! This page provides guidelines for contributing to the project.</p>
-<h2 id="getting-started">Getting Started</h2>
-<h3 id="fork-and-clone-the-repository">Fork and Clone the Repository</h3>
-<ol>
-<li>Fork the repository on GitHub</li>
-<li>Clone your fork:
-<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>git<span class="w"> </span>clone<span class="w"> </span>https://github.com/capsailer/capsailer-cli.git
+<p>Contributions are welcome. This page covers how to build, test and submit a change.</p>
+<h2 id="development-setup">Development Setup</h2>
+<p>You need Go 1.26 or later.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>git<span class="w"> </span>clone<span class="w"> </span>https://github.com/&lt;your-user&gt;/capsailer-cli.git<span class="w">   </span><span class="c1"># your fork</span>
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="nb">cd</span><span class="w"> </span>capsailer-cli
-</code></pre></div></li>
-<li>Set up the development environment</li>
-<li>Make your changes</li>
-<li>Submit a pull request</li>
-</ol>
-<h2 id="development-environment">Development Environment</h2>
-<p>To set up a development environment:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="c1"># Clone the repository</span>
-<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>git<span class="w"> </span>clone<span class="w"> </span>https://github.com/capsailer/capsailer-cli.git
-<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="nb">cd</span><span class="w"> </span>capsailer
-<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>
-<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="c1"># Install dependencies</span>
-<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>go<span class="w"> </span>mod<span class="w"> </span>download
-<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>
-<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="c1"># Build the binary</span>
-<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>go<span class="w"> </span>build<span class="w"> </span>-o<span class="w"> </span>capsailer<span class="w"> </span>./cmd/capsailer
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>go<span class="w"> </span>mod<span class="w"> </span>download
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>go<span class="w"> </span>build<span class="w"> </span>-o<span class="w"> </span>capsailer<span class="w"> </span>./cmd/capsailer
+</code></pre></div>
+<p><code>make build</code> does the same and writes <code>bin/capsailer</code> with the version set.</p>
+<h2 id="project-layout">Project Layout</h2>
+<table>
+<thead>
+<tr>
+<th>Path</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>cmd/capsailer/</code></td>
+<td>The CLI: command definitions and flags</td>
+</tr>
+<tr>
+<td><code>pkg/build/</code></td>
+<td><code>build</code>: downloads images and charts, creates the bundle</td>
+</tr>
+<tr>
+<td><code>pkg/dockerarchive/</code></td>
+<td>Reads <code>docker save</code> archives and pushes images; the naming rule shared with chart rewriting</td>
+</tr>
+<tr>
+<td><code>pkg/helm/</code></td>
+<td>Rewrites image references in chart <code>values.yaml</code></td>
+</tr>
+<tr>
+<td><code>pkg/registry/</code></td>
+<td>Kubernetes manifests for the built-in registry and ChartMuseum</td>
+</tr>
+<tr>
+<td><code>pkg/utils/</code></td>
+<td>Manifest loading, safe bundle extraction, progress bars</td>
+</tr>
+<tr>
+<td><code>docs/</code></td>
+<td>This documentation</td>
+</tr>
+<tr>
+<td><code>examples/</code></td>
+<td>Sample manifest and values file</td>
+</tr>
+</tbody>
+</table>
+<h2 id="tests">Tests</h2>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>go<span class="w"> </span><span class="nb">test</span><span class="w"> </span>./...<span class="w">            </span><span class="c1"># all tests</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>go<span class="w"> </span><span class="nb">test</span><span class="w"> </span>-race<span class="w"> </span>./...<span class="w">      </span><span class="c1"># with the race detector</span>
+</code></pre></div>
+<p>Tests start an in-memory registry, so they need no network or cluster.</p>
+<p>To try a change by hand against a real registry without Docker, build the test registry from go-containerregistry and run it:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>go<span class="w"> </span>build<span class="w"> </span>-o<span class="w"> </span>/tmp/registry<span class="w"> </span>github.com/google/go-containerregistry/cmd/registry
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>/tmp/registry<span class="w"> </span><span class="p">&amp;</span><span class="w">                       </span><span class="c1"># listens on localhost:1338</span>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>./capsailer<span class="w"> </span>push<span class="w"> </span>--bundle<span class="w"> </span>bundle.tar.gz<span class="w"> </span>--external-registry<span class="w"> </span>localhost:1338
 </code></pre></div>
 <h2 id="code-style">Code Style</h2>
-<p>Please follow these code style guidelines:</p>
-<ul>
-<li>Use <code>gofmt</code> to format your code</li>
-<li>Write comments for exported functions and types</li>
-<li>Follow the <a href="https://github.com/golang/go/wiki/CodeReviewComments">Go Code Review Comments</a></li>
-<li>Add tests for new functionality</li>
-</ul>
-<h2 id="testing">Testing</h2>
-<p>Before submitting a pull request, make sure your changes pass all tests:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>go<span class="w"> </span><span class="nb">test</span><span class="w"> </span>./...
+<p>Before you open a pull request, run:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>gofmt<span class="w"> </span>-l<span class="w"> </span>.<span class="w">                                              </span><span class="c1"># must print nothing</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>go<span class="w"> </span>vet<span class="w"> </span>./...
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>go<span class="w"> </span>run<span class="w"> </span>honnef.co/go/tools/cmd/staticcheck@latest<span class="w"> </span>./...
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>go<span class="w"> </span>run<span class="w"> </span>golang.org/x/vuln/cmd/govulncheck@latest<span class="w"> </span>./...
 </code></pre></div>
-<h2 id="pull-requests">Pull Requests</h2>
-<p>When submitting a pull request:</p>
-<ol>
-<li>Make sure your code passes all tests</li>
-<li>Update documentation if necessary</li>
-<li>Add a clear description of the changes</li>
-<li>Reference any related issues</li>
-</ol>
-<h2 id="issues">Issues</h2>
-<p>When reporting issues, please include:</p>
+<p>CI runs the same checks and fails on unformatted code.</p>
 <ul>
-<li>A clear description of the problem</li>
-<li>Steps to reproduce the issue</li>
-<li>Expected behavior</li>
-<li>Actual behavior</li>
-<li>Version information (Go version, OS, etc.)</li>
+<li>Write comments for exported functions and types.</li>
+<li>Follow the <a href="https://github.com/golang/go/wiki/CodeReviewComments">Go Code Review Comments</a>.</li>
+<li>Add tests for new behavior.</li>
 </ul>
-<h2 id="feature-requests">Feature Requests</h2>
-<p>Feature requests are welcome. Please provide:</p>
+<h2 id="documentation">Documentation</h2>
+<p>If you change a flag, an error message or a behavior, update the docs in the same pull request. Check the command's page under <code>docs/commands/</code> and the README. To preview:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-r<span class="w"> </span>requirements.txt
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>mkdocs<span class="w"> </span>serve
+</code></pre></div>
+<p>Add a line to <a href="https://github.com/capsailer/capsailer-cli/blob/main/CHANGELOG.md"><code>CHANGELOG.md</code></a> for changes users will notice.</p>
+<h2 id="pull-requests">Pull Requests</h2>
+<ol>
+<li>Make sure tests and checks pass.</li>
+<li>Update documentation.</li>
+<li>Describe the change and why you made it.</li>
+<li>Reference related issues.</li>
+</ol>
+<h2 id="releases">Releases</h2>
+<p>A release is created by pushing a tag that starts with <code>v</code>, for example <code>v0.4.0</code>. CI builds the binaries for Linux, macOS and Windows, sets the version from the tag, and publishes a GitHub release.</p>
+<h2 id="issues">Issues</h2>
+<p>Please include:</p>
 <ul>
-<li>A clear description of the feature</li>
-<li>Use cases for the feature</li>
-<li>Any relevant examples or mockups</li>
+<li>What you did, with the command and its output</li>
+<li>What you expected</li>
+<li>What happened instead</li>
+<li><code>capsailer --version</code> and your OS</li>
 </ul>
 <h2 id="license">License</h2>
-<p>By contributing to Capsailer, you agree that your contributions will be licensed under the project's <a href="https://github.com/capsailer/capsailer-cli/blob/main/LICENSE">Apache License 2.0</a>. </p>
+<p>By contributing, you agree that your contributions are licensed under the project's <a href="https://github.com/capsailer/capsailer-cli/blob/main/LICENSE">Apache License 2.0</a>.</p>
 
 
 

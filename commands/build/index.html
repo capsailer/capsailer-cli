@@ -678,10 +678,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#description" class="md-nav__link">
+  <a href="#what-it-does" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Description
+        What It Does
       
     </span>
   </a>
@@ -700,10 +700,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#examples" class="md-nav__link">
+  <a href="#platform" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Examples
+        Platform
       
     </span>
   </a>
@@ -711,10 +711,32 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#exit-codes" class="md-nav__link">
+  <a href="#credentials" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Exit Codes
+        Credentials
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#how-rewriting-works" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How Rewriting Works
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#examples" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Examples
       
     </span>
   </a>
@@ -866,6 +888,60 @@
   
   
     <li class="md-nav__item">
+      <a href="../../limitations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Limitations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../troubleshooting/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Troubleshooting
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../contributing/" class="md-nav__link">
         
   
@@ -924,10 +1000,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#description" class="md-nav__link">
+  <a href="#what-it-does" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Description
+        What It Does
       
     </span>
   </a>
@@ -946,10 +1022,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#examples" class="md-nav__link">
+  <a href="#platform" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Examples
+        Platform
       
     </span>
   </a>
@@ -957,10 +1033,32 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#exit-codes" class="md-nav__link">
+  <a href="#credentials" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Exit Codes
+        Credentials
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#how-rewriting-works" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How Rewriting Works
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#examples" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Examples
       
     </span>
   </a>
@@ -999,19 +1097,18 @@
 
 
 <h1 id="build">build</h1>
-<p>The <code>build</code> command downloads container images and Helm charts and packages them into a portable bundle.</p>
+<p>Downloads container images and Helm charts and packs them into one bundle file. Run it on a machine with internet access.</p>
 <h2 id="usage">Usage</h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>capsailer<span class="w"> </span>build<span class="w"> </span>--manifest<span class="w"> </span>&lt;manifest-file&gt;<span class="w"> </span>--output<span class="w"> </span>&lt;output-file&gt;
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>capsailer<span class="w"> </span>build<span class="w"> </span><span class="o">[</span>--manifest<span class="w"> </span>manifest.yaml<span class="o">]</span><span class="w"> </span><span class="o">[</span>--output<span class="w"> </span>capsailer-bundle.tar.gz<span class="o">]</span><span class="w"> </span><span class="o">[</span>options<span class="o">]</span>
 </code></pre></div>
-<h2 id="description">Description</h2>
-<p>The <code>build</code> command performs the following actions:</p>
+<h2 id="what-it-does">What It Does</h2>
 <ol>
-<li>Reads the manifest file</li>
-<li>Downloads all container images specified in the manifest</li>
-<li>Saves the images as OCI artifacts</li>
-<li>Downloads all Helm charts specified in the manifest</li>
-<li>Optionally rewrites image references in Helm charts to use a private registry</li>
-<li>Packages everything into a single, portable archive file</li>
+<li>Reads and validates the manifest.</li>
+<li>Pulls every image and saves it as a tar file. Four images are pulled at a time.</li>
+<li>Downloads every chart from its Helm repository.</li>
+<li>With <code>--rewrite-image-references</code>, changes the image names inside each chart to your registry.</li>
+<li>Copies values files and the manifest into the bundle.</li>
+<li>Writes everything to a <code>.tar.gz</code>.</li>
 </ol>
 <h2 id="options">Options</h2>
 <table>
@@ -1024,91 +1121,72 @@
 <tbody>
 <tr>
 <td><code>--manifest</code></td>
-<td>Path to the manifest file (required)</td>
+<td>Path to the manifest file (default <code>manifest.yaml</code>)</td>
 </tr>
 <tr>
 <td><code>--output</code></td>
-<td>Path to write the bundle file (required)</td>
+<td>Bundle file to write (default <code>capsailer-bundle.tar.gz</code>)</td>
 </tr>
 <tr>
 <td><code>--rewrite-image-references</code></td>
-<td>Rewrite image references in Helm charts to use a private registry</td>
+<td>Rewrite image names in the charts to use <code>--registry-url</code></td>
 </tr>
 <tr>
 <td><code>--registry-url</code></td>
-<td>URL of the private registry to use when rewriting image references</td>
-</tr>
-<tr>
-<td><code>--username</code></td>
-<td>Username for authentication with private registries</td>
-</tr>
-<tr>
-<td><code>--password</code></td>
-<td>Password for authentication with private registries</td>
-</tr>
-<tr>
-<td><code>--kubeconfig</code></td>
-<td>Path to the kubeconfig file</td>
-</tr>
-<tr>
-<td><code>--registry-url</code></td>
-<td>URL of the registry to use for image pulls</td>
-</tr>
-<tr>
-<td><code>--skip-tls-verify</code></td>
-<td>Skip TLS verification when pulling images</td>
+<td>Registry the cluster will pull from, with an optional path (<code>registry.local:5000</code>, <code>harbor.example.com/nai</code>). Required with <code>--rewrite-image-references</code></td>
 </tr>
 </tbody>
 </table>
-<h2 id="examples">Examples</h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="c1"># Build a bundle from a manifest</span>
-<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>capsailer<span class="w"> </span>build<span class="w"> </span>--manifest<span class="w"> </span>manifest.yaml<span class="w"> </span>--output<span class="w"> </span>capsailer-bundle.tar.gz
-<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>
-<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="c1"># Build a bundle with image reference rewriting</span>
-<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>capsailer<span class="w"> </span>build<span class="w"> </span>--manifest<span class="w"> </span>manifest.yaml<span class="w"> </span>--output<span class="w"> </span>capsailer-bundle.tar.gz<span class="w"> </span>--rewrite-image-references<span class="w"> </span>--registry-url<span class="w"> </span>registry.local:5000
-<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>
-<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="c1"># Build a bundle with authentication for private registries</span>
-<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>capsailer<span class="w"> </span>build<span class="w"> </span>--manifest<span class="w"> </span>manifest.yaml<span class="w"> </span>--output<span class="w"> </span>capsailer-bundle.tar.gz<span class="w"> </span>--username<span class="w"> </span>myuser<span class="w"> </span>--password<span class="w"> </span>mypassword
-<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>
-<a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a><span class="c1"># Build a bundle with a specific kubeconfig</span>
-<a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a>capsailer<span class="w"> </span>build<span class="w"> </span>--manifest<span class="w"> </span>manifest.yaml<span class="w"> </span>--output<span class="w"> </span>capsailer-bundle.tar.gz<span class="w"> </span>--kubeconfig<span class="w"> </span>/path/to/kubeconfig
-</code></pre></div>
-<h2 id="exit-codes">Exit Codes</h2>
+<h2 id="platform">Platform</h2>
+<p>Only the <code>linux/amd64</code> variant of each image is downloaded, whatever machine you build on. The bundle will not work on ARM nodes.</p>
+<h2 id="credentials">Credentials</h2>
+<p>Images are pulled with the credentials in <code>~/.docker/config.json</code>. Run <code>docker login &lt;registry&gt;</code> before building if an image is private. Chart repositories must be classic Helm repositories (an <code>index.yaml</code> over HTTP or HTTPS) that are reachable without credentials. OCI chart registries are not supported.</p>
+<h2 id="how-rewriting-works">How Rewriting Works</h2>
+<p>The registry host in every image reference found in a chart's <code>values.yaml</code> is replaced by <code>--registry-url</code>. The repository path and tag are kept, and Docker Hub official images lose their <code>library/</code> part:</p>
 <table>
 <thead>
 <tr>
-<th>Code</th>
-<th>Description</th>
+<th>In the chart</th>
+<th>After rewriting (<code>--registry-url registry.local:5000</code>)</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>0</td>
-<td>Success</td>
+<td><code>bitnami/nginx:1.25</code></td>
+<td><code>registry.local:5000/bitnami/nginx:1.25</code></td>
 </tr>
 <tr>
-<td>1</td>
-<td>Failed to read manifest</td>
+<td><code>nginx:1.25</code></td>
+<td><code>registry.local:5000/nginx:1.25</code></td>
 </tr>
 <tr>
-<td>2</td>
-<td>Failed to download images</td>
-</tr>
-<tr>
-<td>3</td>
-<td>Failed to download charts</td>
-</tr>
-<tr>
-<td>4</td>
-<td>Failed to create bundle</td>
+<td><code>quay.io/acme/proxy:2.0</code></td>
+<td><code>registry.local:5000/acme/proxy:2.0</code></td>
 </tr>
 </tbody>
 </table>
+<p><code>capsailer push</code> uses the same rule, so the names in the charts and the names in the registry agree. Running <code>build</code> again on an already rewritten chart changes nothing. Values that are not image references (template expressions, chart repository URLs) are left alone.</p>
+<p>Only the chart's top-level <code>values.yaml</code> is rewritten. These are <strong>not</strong> rewritten, so you have to point them at your registry yourself:</p>
+<ul>
+<li>images hard-coded in a template</li>
+<li>defaults that exist only in a subchart's own <code>values.yaml</code></li>
+<li>images in your own values files and in custom resources</li>
+</ul>
+<p>Render the rewritten chart with <code>helm template</code> and check every <code>image:</code> line. The rewrite also normalizes <code>values.yaml</code>: comments are dropped and keys are sorted.</p>
+<p>See <a href="../../limitations/">Limitations</a>.</p>
+<h2 id="examples">Examples</h2>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="c1"># Plain bundle</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>capsailer<span class="w"> </span>build<span class="w"> </span>--manifest<span class="w"> </span>manifest.yaml<span class="w"> </span>--output<span class="w"> </span>bundle.tar.gz
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="c1"># Bundle whose charts use your registry</span>
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>capsailer<span class="w"> </span>build<span class="w"> </span>--manifest<span class="w"> </span>manifest.yaml<span class="w"> </span>--output<span class="w"> </span>bundle.tar.gz<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="w">  </span>--rewrite-image-references<span class="w"> </span>--registry-url<span class="w"> </span>registry.local:5000
+</code></pre></div>
 <h2 id="see-also">See Also</h2>
 <ul>
 <li><a href="../../user-guide/building-bundles/">Building Bundles</a></li>
 <li><a href="../init/">init</a></li>
-<li><a href="../push/">push</a> </li>
+<li><a href="../push/">push</a></li>
 </ul>
 
 

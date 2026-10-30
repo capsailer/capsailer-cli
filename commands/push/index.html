@@ -734,10 +734,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#description" class="md-nav__link">
+  <a href="#what-gets-pushed-where" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Description
+        What Gets Pushed Where
       
     </span>
   </a>
@@ -771,28 +771,6 @@
     <span class="md-ellipsis">
       
         Pushing a vendor docker save archive
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#exit-codes" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Exit Codes
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#see-also" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        See Also
       
     </span>
   </a>
@@ -877,6 +855,60 @@
   
   
     <li class="md-nav__item">
+      <a href="../../limitations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Limitations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../troubleshooting/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Troubleshooting
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../contributing/" class="md-nav__link">
         
   
@@ -935,10 +967,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#description" class="md-nav__link">
+  <a href="#what-gets-pushed-where" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Description
+        What Gets Pushed Where
       
     </span>
   </a>
@@ -978,28 +1010,6 @@
   
 </li>
       
-        <li class="md-nav__item">
-  <a href="#exit-codes" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Exit Codes
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#see-also" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        See Also
-      
-    </span>
-  </a>
-  
-</li>
-      
     </ul>
   
 </nav>
@@ -1023,19 +1033,43 @@
 <h1 id="push">push</h1>
 <p>The <code>push</code> command uploads container images and Helm charts from a bundle to a registry.</p>
 <h2 id="usage">Usage</h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>capsailer<span class="w"> </span>push<span class="w"> </span>--bundle<span class="w"> </span>&lt;bundle-file&gt;<span class="w"> </span><span class="o">[</span>options<span class="o">]</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>capsailer<span class="w"> </span>push<span class="w"> </span>--bundle<span class="w"> </span>&lt;bundle-or-archive&gt;<span class="w"> </span><span class="o">[</span>--external-registry<span class="w"> </span>&lt;host&gt;<span class="o">]</span><span class="w"> </span><span class="o">[</span>options<span class="o">]</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>capsailer<span class="w"> </span>push<span class="w"> </span>--image<span class="w"> </span>&lt;image&gt;<span class="w"> </span><span class="o">[</span>--external-registry<span class="w"> </span>&lt;host&gt;<span class="o">]</span><span class="w"> </span><span class="o">[</span>options<span class="o">]</span>
 </code></pre></div>
-<h2 id="description">Description</h2>
-<p>The <code>push</code> command performs the following actions:</p>
-<ol>
-<li>Finds the registry service in the specified namespace (or uses the provided external registry)</li>
-<li>Sets up a Helm chart repository if needed (for internal registry only)</li>
-<li>Loads images from the bundle without requiring Docker or skopeo</li>
-<li>Pushes images directly to the registry using built-in container registry library</li>
-<li>Publishes Helm charts to the chart repository using direct HTTP API calls (for internal registry only)</li>
-</ol>
-<p>Unlike many similar tools, Capsailer doesn't rely on external dependencies like Docker or skopeo to push images and charts, making it truly self-contained and perfect for air-gapped environments.</p>
-<p><code>--bundle</code> also accepts a plain <code>docker save</code> archive, such as the image bundles vendors ship. See <a href="#pushing-a-vendor-docker-save-archive">Pushing a vendor <code>docker save</code> archive</a>.</p>
+<h2 id="what-gets-pushed-where">What Gets Pushed Where</h2>
+<p><code>--bundle</code> accepts:</p>
+<ul>
+<li>a Capsailer bundle (<code>.tar.gz</code>, or an unpacked directory)</li>
+<li>a plain <code>docker save</code> archive (<code>.tar</code> or <code>.tar.gz</code>), such as the image tarballs vendors ship. See <a href="#pushing-a-vendor-docker-save-archive">Pushing a vendor archive</a></li>
+</ul>
+<p>The destination is one of:</p>
+<table>
+<thead>
+<tr>
+<th>Destination</th>
+<th>How to select</th>
+<th>Images</th>
+<th>Charts</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A registry you already have</td>
+<td><code>--external-registry &lt;host[/path]&gt;</code></td>
+<td>Pushed</td>
+<td>Not pushed. Install from the extracted <code>.tgz</code> (<code>unpack</code>)</td>
+</tr>
+<tr>
+<td>The registry from <code>capsailer registry</code></td>
+<td><code>--namespace &lt;ns&gt;</code> (default <code>capsailer-registry</code>)</td>
+<td>Pushed through a temporary <code>kubectl port-forward</code></td>
+<td>Published to ChartMuseum</td>
+</tr>
+</tbody>
+</table>
+<p>Pushing to an external registry needs only the <code>capsailer</code> binary. Pushing to the built-in registry needs <code>kubectl</code>.</p>
+<p>Images are uploaded directly with a built-in registry client. No Docker or skopeo is involved.</p>
+<p>Credentials come from <code>--username</code> with <code>--password-stdin</code>, or from <code>~/.docker/config.json</code> (for example after <code>docker login</code>).</p>
 <h2 id="options">Options</h2>
 <table>
 <thead>
@@ -1063,11 +1097,23 @@
 </tr>
 <tr>
 <td><code>--password</code></td>
-<td>Password for authentication with the registry</td>
+<td>Password for authentication with the registry. Visible in the process list and shell history; prefer <code>--password-stdin</code></td>
+</tr>
+<tr>
+<td><code>--password-stdin</code></td>
+<td>Read the password from standard input. The <code>CAPSAILER_PASSWORD</code> environment variable is used when neither option is given</td>
 </tr>
 <tr>
 <td><code>--kubeconfig</code></td>
 <td>Path to the kubeconfig file</td>
+</tr>
+<tr>
+<td><code>--plain-http</code></td>
+<td>Contact the registry over HTTP instead of HTTPS</td>
+</tr>
+<tr>
+<td><code>--jobs</code></td>
+<td>Number of images to push in parallel (default <code>1</code>)</td>
 </tr>
 <tr>
 <td><code>--skip-tls-verify</code></td>
@@ -1075,7 +1121,7 @@
 </tr>
 <tr>
 <td><code>--image</code></td>
-<td>Push only a specific image from the bundle</td>
+<td>Push an image from the local Docker daemon (read through the Docker API; the <code>docker</code> command is not needed). The full repository path is kept: <code>nutanix/nai-api:v2</code> becomes <code>&lt;registry&gt;/nutanix/nai-api:v2</code></td>
 </tr>
 <tr>
 <td><code>--target-prefix</code></td>
@@ -1099,13 +1145,13 @@
 <a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>capsailer<span class="w"> </span>push<span class="w"> </span>--bundle<span class="w"> </span>./unpacked-bundle<span class="w"> </span>--namespace<span class="w"> </span>my-registry
 <a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>
 <a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="c1"># Push to an external registry</span>
-<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>capsailer<span class="w"> </span>push<span class="w"> </span>--bundle<span class="w"> </span>capsailer-bundle.tar.gz<span class="w"> </span>--external-registry<span class="w"> </span>artifactory.example.com<span class="w"> </span>--username<span class="w"> </span>myuser<span class="w"> </span>--password<span class="w"> </span>mypassword
+<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="nb">echo</span><span class="w"> </span><span class="s2">"</span><span class="nv">$REGISTRY_PASSWORD</span><span class="s2">"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>capsailer<span class="w"> </span>push<span class="w"> </span>--bundle<span class="w"> </span>capsailer-bundle.tar.gz<span class="w"> </span>--external-registry<span class="w"> </span>artifactory.example.com<span class="w"> </span>--username<span class="w"> </span>myuser<span class="w"> </span>--password-stdin<span class="w"> </span>--jobs<span class="w"> </span><span class="m">4</span>
 <a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>
 <a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a><span class="c1"># Push a single image to the registry</span>
 <a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a>capsailer<span class="w"> </span>push<span class="w"> </span>--image<span class="w"> </span>nginx:latest<span class="w"> </span>--namespace<span class="w"> </span>my-registry
 <a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a>
 <a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a><span class="c1"># Push every image in a vendor docker save archive to an external registry</span>
-<a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a>capsailer<span class="w"> </span>push<span class="w"> </span>--bundle<span class="w"> </span>nai-images.tar<span class="w"> </span>--external-registry<span class="w"> </span><span class="m">10</span>.55.1.16:5000<span class="w"> </span>--username<span class="w"> </span>admin<span class="w"> </span>--password<span class="w"> </span>secret
+<a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a>capsailer<span class="w"> </span>push<span class="w"> </span>--bundle<span class="w"> </span>nai-images.tar<span class="w"> </span>--external-registry<span class="w"> </span><span class="m">10</span>.55.1.16:5000<span class="w"> </span>--username<span class="w"> </span>admin<span class="w"> </span>--password-stdin<span class="w"> </span>&lt;<span class="w"> </span>password.txt
 <a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a>
 <a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a><span class="c1"># Preview what a vendor archive would be pushed as</span>
 <a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a>capsailer<span class="w"> </span>push<span class="w"> </span>--bundle<span class="w"> </span>nai-images.tar<span class="w"> </span>--external-registry<span class="w"> </span><span class="m">10</span>.55.1.16:5000<span class="w"> </span>--dry-run
@@ -1155,45 +1201,10 @@
 <li>Entries without a <code>RepoTag</code>, and images that were pulled by digest, are skipped with a message because there is no name to push them under.</li>
 <li>If two entries would end up at the same destination (for example <code>quay.io/a/b:1</code> and <code>docker.io/a/b:1</code>), the second one is skipped. Use <code>--keep-source-registry</code> to keep both.</li>
 <li>A failure on one image does not stop the others. The command exits with an error at the end if anything failed.</li>
-<li>Archives compressed with gzip must be decompressed first (<code>gunzip nai-images.tar.gz</code>).</li>
+<li>Archives compressed with gzip (<code>.tar.gz</code>) are accepted; they are decompressed to a temporary file during the push.</li>
 <li>Chart publishing is skipped, because a <code>docker save</code> archive holds images only.</li>
-<li>Images inside a Capsailer bundle are pushed the same way, using the <code>RepoTags</code> of each <code>images/*.tar</code>. Their names stay as they were in the manifest (<code>nginx:1.25</code> is pushed as <code>&lt;registry&gt;/nginx:1.25</code>) so they keep matching the references written by <code>capsailer build</code>.</li>
-</ul>
-<h2 id="exit-codes">Exit Codes</h2>
-<table>
-<thead>
-<tr>
-<th>Code</th>
-<th>Description</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>0</td>
-<td>Success</td>
-</tr>
-<tr>
-<td>1</td>
-<td>Failed to load bundle</td>
-</tr>
-<tr>
-<td>2</td>
-<td>Failed to find registry</td>
-</tr>
-<tr>
-<td>3</td>
-<td>Failed to push images</td>
-</tr>
-<tr>
-<td>4</td>
-<td>Failed to push charts</td>
-</tr>
-</tbody>
-</table>
-<h2 id="see-also">See Also</h2>
-<ul>
-<li><a href="../../user-guide/air-gapped-deployment/">Air-Gapped Deployment</a></li>
-<li><a href="../registry/">registry</a> </li>
+<li>Images inside a Capsailer bundle are pushed the same way, using the <code>RepoTags</code> of each <code>images/*.tar</code>. Docker Hub official images are pushed without <code>library/</code> (<code>nginx:1.25</code> becomes <code>&lt;registry&gt;/nginx:1.25</code>), which is the name <code>capsailer build --rewrite-image-references</code> writes into chart values. See <a href="../../user-guide/air-gapped-deployment/#how-image-names-are-mapped">How image names are mapped</a>.</li>
+<li>If two images would end up under the same name, <code>push</code> stops before uploading anything and tells you which. <code>--keep-source-registry</code> keeps them apart.</li>
 </ul>
 
 

@@ -492,6 +492,39 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#finding-the-images-a-chart-needs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Finding the Images a Chart Needs
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#tips" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Tips
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#values-files" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Values Files
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#validating-a-manifest" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -844,6 +877,60 @@
   
   
     <li class="md-nav__item">
+      <a href="../../limitations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Limitations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../troubleshooting/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Troubleshooting
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../contributing/" class="md-nav__link">
         
   
@@ -924,6 +1011,39 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#finding-the-images-a-chart-needs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Finding the Images a Chart Needs
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#tips" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Tips
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#values-files" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Values Files
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#validating-a-manifest" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -955,56 +1075,62 @@
 
 
 <h1 id="creating-manifests">Creating Manifests</h1>
-<p>A manifest file is a YAML file that defines the container images and Helm charts you want to include in your bundle.</p>
+<p>A manifest is a YAML file that lists the container images and Helm charts you want in your bundle. It is the only input <code>capsailer build</code> needs.</p>
 <h2 id="manifest-structure">Manifest Structure</h2>
-<p>A basic manifest file looks like this:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nt">images</span><span class="p">:</span>
-<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">nginx:1.25</span>
-<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">redis:7.0</span>
-<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bitnami/postgresql:15.4.0</span>
-<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>
-<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="nt">charts</span><span class="p">:</span>
-<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">redis</span>
-<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="w">    </span><span class="nt">repo</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">https://charts.bitnami.com/bitnami</span>
-<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="w">    </span><span class="nt">version</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">17.11.7</span>
-<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="w">    </span><span class="nt">valuesFile</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">redis-values.yaml</span>
-<a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">nginx</span>
-<a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a><span class="w">    </span><span class="nt">repo</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">https://charts.bitnami.com/bitnami</span>
-<a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a><span class="w">    </span><span class="nt">version</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">15.1.4</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">nginx:1.16.0</span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">quay.io/prometheus/node-exporter:v1.8.2</span>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="nt">charts</span><span class="p">:</span>
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">hello-world</span>
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="w">    </span><span class="nt">repo</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">https://helm.github.io/examples</span>
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="w">    </span><span class="nt">version</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0.1.0</span>
+<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="w">    </span><span class="nt">valuesFile</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">hello-values.yaml</span><span class="w">   </span><span class="c1"># optional</span>
 </code></pre></div>
+<p>A manifest needs at least one image or one chart. The default file name is <code>manifest.yaml</code>; use <code>--manifest</code> to pick another.</p>
 <h2 id="images-section">Images Section</h2>
-<p>The <code>images</code> section is a list of container images you want to include in your bundle. Each image is specified in the format <code>repository:tag</code>.</p>
+<p><code>images</code> is a list of images in the usual <code>repository:tag</code> form. Docker Hub is assumed when no registry is given.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="nt">images</span><span class="p">:</span>
-<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">nginx:1.25</span><span class="w">           </span><span class="c1"># Public Docker Hub image</span>
-<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">redis:7.0</span><span class="w">            </span><span class="c1"># Public Docker Hub image</span>
-<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bitnami/postgresql:15.4.0</span><span class="w">  </span><span class="c1"># Public Docker Hub image with namespace</span>
-<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">registry.example.com/app:latest</span><span class="w">  </span><span class="c1"># Private registry image</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">nginx:1.25.0</span><span class="w">                       </span><span class="c1"># Docker Hub official image</span>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">grafana/grafana:10.4.2</span><span class="w">             </span><span class="c1"># Docker Hub with namespace</span>
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">quay.io/prometheus/prometheus:v2.53.0</span>
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">registry.example.com/team/app:1.4</span><span class="w">  </span><span class="c1"># private registry (needs docker login)</span>
 </code></pre></div>
 <h2 id="charts-section">Charts Section</h2>
-<p>The <code>charts</code> section is a list of Helm charts you want to include in your bundle. Each chart entry requires:</p>
+<p><code>charts</code> is a list of Helm charts from a classic Helm repository (one with an <code>index.yaml</code> served over HTTP or HTTPS, without credentials). OCI chart registries (<code>oci://...</code>) are not supported; use <code>helm pull</code> and install such a chart from the file. Each entry needs:</p>
 <ul>
-<li><code>name</code>: The name of the chart</li>
-<li><code>repo</code>: The URL of the Helm repository</li>
-<li><code>version</code>: The version of the chart to include</li>
+<li><code>name</code>: the chart name</li>
+<li><code>repo</code>: the URL of the Helm repository</li>
+<li><code>version</code>: the exact chart version</li>
 </ul>
-<p>Optionally, you can specify:</p>
+<p>Optionally:</p>
 <ul>
-<li><code>valuesFile</code>: A path to a values file to include with the chart</li>
+<li><code>valuesFile</code>: path to a values file to include in the bundle (see <a href="#values-files">Values Files</a>)</li>
 </ul>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="nt">charts</span><span class="p">:</span>
-<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">redis</span>
-<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="w">    </span><span class="nt">repo</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">https://charts.bitnami.com/bitnami</span>
-<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="w">    </span><span class="nt">version</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">17.11.7</span>
-<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="w">    </span><span class="nt">valuesFile</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">redis-values.yaml</span><span class="w">  </span><span class="c1"># Optional</span>
-<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">nginx</span>
-<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="w">    </span><span class="nt">repo</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">https://charts.bitnami.com/bitnami</span>
-<a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="w">    </span><span class="nt">version</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">15.1.4</span>
+<h2 id="finding-the-images-a-chart-needs">Finding the Images a Chart Needs</h2>
+<p>Capsailer downloads the images and charts you list. It does not read a chart to work out which images it starts. If an image is missing from the bundle, the chart installs but its pods cannot pull the image.</p>
+<p>To find the images a chart uses, render it on the connected machine:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>helm<span class="w"> </span>repo<span class="w"> </span>add<span class="w"> </span>examples<span class="w"> </span>https://helm.github.io/examples
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>helm<span class="w"> </span>template<span class="w"> </span>my-hello<span class="w"> </span>examples/hello-world<span class="w"> </span>--version<span class="w"> </span><span class="m">0</span>.1.0<span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span><span class="s2">"image:"</span>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="c1">#   image: "nginx:1.16.0"</span>
+</code></pre></div>
+<p>Add every image you see to the <code>images</code> list. Use <code>-f your-values.yaml</code> when you render, so images that depend on your settings are included. Charts with optional components (metrics exporters, init containers) only show those images when the component is enabled.</p>
+<h2 id="tips">Tips</h2>
+<ul>
+<li><strong>Pin tags.</strong> Write <code>nginx:1.25.0</code>, not <code>nginx</code> or <code>nginx:latest</code>. A pinned tag gives you the same bundle every time.</li>
+<li><strong>Architecture.</strong> Images are downloaded for <code>linux/amd64</code> only. See <a href="../../limitations/">Limitations</a>.</li>
+<li><strong>Private images.</strong> <code>build</code> reads credentials from <code>~/.docker/config.json</code>. Run <code>docker login &lt;registry&gt;</code> first. Chart repositories must be reachable without credentials.</li>
+<li><strong>Check Docker Hub namespaces.</strong> Some publishers move images. For example, Bitnami images that used to live under <code>bitnami/</code> now live under <code>bitnamilegacy/</code>, so older Bitnami chart versions point at images that no longer exist. Render the chart and try the images before you build.</li>
+</ul>
+<h2 id="values-files">Values Files</h2>
+<p><code>valuesFile</code> copies the file into the bundle next to the chart. It is not applied automatically. Pass it to Helm yourself when you install:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>helm<span class="w"> </span>install<span class="w"> </span>my-hello<span class="w"> </span>charts/hello-world-0.1.0.tgz<span class="w"> </span>-f<span class="w"> </span>hello-values.yaml
 </code></pre></div>
 <h2 id="validating-a-manifest">Validating a Manifest</h2>
 <p>Before building a bundle, you can validate your manifest file using the <code>init</code> command:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>capsailer<span class="w"> </span>init<span class="w"> </span>--manifest<span class="w"> </span>manifest.yaml
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>capsailer<span class="w"> </span>init<span class="w"> </span>--manifest<span class="w"> </span>manifest.yaml
 </code></pre></div>
-<p>This will check that the manifest is properly formatted and that all required fields are present. </p>
+<p>This checks that the manifest is valid YAML, has at least one image or chart, that every chart has a <code>name</code>, <code>repo</code> and <code>version</code>, and that each <code>valuesFile</code> exists. It does not contact the network, so it does not prove an image or chart exists. <code>build</code> finds that out. </p>
 
 
 

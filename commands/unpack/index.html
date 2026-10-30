@@ -762,10 +762,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#description" class="md-nav__link">
+  <a href="#when-to-use-it" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Description
+        When to Use It
       
     </span>
   </a>
@@ -784,10 +784,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#examples" class="md-nav__link">
+  <a href="#example" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Examples
+        Example
       
     </span>
   </a>
@@ -795,10 +795,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#exit-codes" class="md-nav__link">
+  <a href="#safety" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Exit Codes
+        Safety
       
     </span>
   </a>
@@ -847,6 +847,60 @@
     
   
     Examples
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../limitations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Limitations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../troubleshooting/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Troubleshooting
   
 
     
@@ -924,10 +978,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#description" class="md-nav__link">
+  <a href="#when-to-use-it" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Description
+        When to Use It
       
     </span>
   </a>
@@ -946,10 +1000,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#examples" class="md-nav__link">
+  <a href="#example" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Examples
+        Example
       
     </span>
   </a>
@@ -957,10 +1011,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#exit-codes" class="md-nav__link">
+  <a href="#safety" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Exit Codes
+        Safety
       
     </span>
   </a>
@@ -999,18 +1053,16 @@
 
 
 <h1 id="unpack">unpack</h1>
-<p>The <code>unpack</code> command extracts a bundle and sets up a local registry.</p>
+<p>Extracts a bundle into the <strong>current directory</strong>.</p>
 <h2 id="usage">Usage</h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>capsailer<span class="w"> </span>unpack<span class="w"> </span>--bundle<span class="w"> </span>&lt;bundle-file&gt;<span class="w"> </span><span class="o">[</span>options<span class="o">]</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>capsailer<span class="w"> </span>unpack<span class="w"> </span>--file<span class="w"> </span>&lt;bundle.tar.gz&gt;
 </code></pre></div>
-<h2 id="description">Description</h2>
-<p>The <code>unpack</code> command performs the following actions:</p>
-<ol>
-<li>Extracts the bundle to a directory</li>
-<li>Sets up a local registry if requested</li>
-<li>Prepares the extracted artifacts for use</li>
-</ol>
-<p>This command is useful when you want to inspect the contents of a bundle or set up a local environment for testing.</p>
+<h2 id="when-to-use-it">When to Use It</h2>
+<p><code>push</code> reads a bundle directly, so you do not need <code>unpack</code> before pushing. Use it to:</p>
+<ul>
+<li>install a chart straight from the bundle (<code>helm install my-app charts/&lt;chart&gt;.tgz</code>), which is how you install when you pushed to an external registry</li>
+<li>look at what the bundle contains</li>
+</ul>
 <h2 id="options">Options</h2>
 <table>
 <thead>
@@ -1021,67 +1073,24 @@
 </thead>
 <tbody>
 <tr>
-<td><code>--bundle</code></td>
+<td><code>--file</code></td>
 <td>Path to the bundle file (required)</td>
 </tr>
-<tr>
-<td><code>--output</code></td>
-<td>Directory to extract the bundle to (default: <code>./unpacked-bundle</code>)</td>
-</tr>
-<tr>
-<td><code>--setup-registry</code></td>
-<td>Whether to set up a local registry (default: <code>false</code>)</td>
-</tr>
-<tr>
-<td><code>--registry-port</code></td>
-<td>Port to expose the registry on (default: <code>5000</code>)</td>
-</tr>
-<tr>
-<td><code>--chart-port</code></td>
-<td>Port to expose the chart repository on (default: <code>8080</code>)</td>
-</tr>
 </tbody>
 </table>
-<h2 id="examples">Examples</h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="c1"># Extract a bundle to the default directory</span>
-<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>capsailer<span class="w"> </span>unpack<span class="w"> </span>--bundle<span class="w"> </span>capsailer-bundle.tar.gz
-<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>
-<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="c1"># Extract a bundle to a specific directory</span>
-<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>capsailer<span class="w"> </span>unpack<span class="w"> </span>--bundle<span class="w"> </span>capsailer-bundle.tar.gz<span class="w"> </span>--output<span class="w"> </span>./my-bundle
-<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>
-<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="c1"># Extract a bundle and set up a local registry</span>
-<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>capsailer<span class="w"> </span>unpack<span class="w"> </span>--bundle<span class="w"> </span>capsailer-bundle.tar.gz<span class="w"> </span>--setup-registry
-<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>
-<a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a><span class="c1"># Extract a bundle and set up a local registry with custom ports</span>
-<a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a>capsailer<span class="w"> </span>unpack<span class="w"> </span>--bundle<span class="w"> </span>capsailer-bundle.tar.gz<span class="w"> </span>--setup-registry<span class="w"> </span>--registry-port<span class="w"> </span><span class="m">5001</span><span class="w"> </span>--chart-port<span class="w"> </span><span class="m">8081</span>
+<h2 id="example">Example</h2>
+<p><code>unpack</code> writes into the current directory, and it overwrites files with the same name, such as <code>manifest.yaml</code>. Use an empty directory:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>mkdir<span class="w"> </span>work<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">cd</span><span class="w"> </span>work
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>capsailer<span class="w"> </span>unpack<span class="w"> </span>--file<span class="w"> </span>../capsailer-bundle.tar.gz
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>ls
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="c1"># charts  images  manifest.yaml</span>
 </code></pre></div>
-<h2 id="exit-codes">Exit Codes</h2>
-<table>
-<thead>
-<tr>
-<th>Code</th>
-<th>Description</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>0</td>
-<td>Success</td>
-</tr>
-<tr>
-<td>1</td>
-<td>Failed to extract bundle</td>
-</tr>
-<tr>
-<td>2</td>
-<td>Failed to set up registry</td>
-</tr>
-</tbody>
-</table>
+<h2 id="safety">Safety</h2>
+<p><code>unpack</code> refuses to write outside the current directory. A bundle with absolute paths, <code>..</code> segments or links that point outside is rejected.</p>
 <h2 id="see-also">See Also</h2>
 <ul>
-<li><a href="../../user-guide/building-bundles/">Building Bundles</a></li>
-<li><a href="../../user-guide/air-gapped-deployment/">Air-Gapped Deployment</a> </li>
+<li><a href="../../user-guide/building-bundles/#bundle-contents">Building Bundles</a></li>
+<li><a href="../push/">push</a></li>
 </ul>
 
 

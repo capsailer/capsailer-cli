@@ -316,10 +316,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#overview" class="md-nav__link">
+  <a href="#the-problem" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Overview
+        The problem
       
     </span>
   </a>
@@ -327,10 +327,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#features" class="md-nav__link">
+  <a href="#how-capsailer-helps" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Features
+        How Capsailer helps
       
     </span>
   </a>
@@ -338,10 +338,21 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#how-it-works" class="md-nav__link">
+  <a href="#why-use-it" class="md-nav__link">
     <span class="md-ellipsis">
       
-        How It Works
+        Why use it
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#where-to-go-next" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Where to go next
       
     </span>
   </a>
@@ -829,6 +840,60 @@
   
   
     <li class="md-nav__item">
+      <a href="limitations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Limitations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="troubleshooting/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Troubleshooting
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="contributing/" class="md-nav__link">
         
   
@@ -876,10 +941,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#overview" class="md-nav__link">
+  <a href="#the-problem" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Overview
+        The problem
       
     </span>
   </a>
@@ -887,10 +952,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#features" class="md-nav__link">
+  <a href="#how-capsailer-helps" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Features
+        How Capsailer helps
       
     </span>
   </a>
@@ -898,10 +963,21 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#how-it-works" class="md-nav__link">
+  <a href="#why-use-it" class="md-nav__link">
     <span class="md-ellipsis">
       
-        How It Works
+        Why use it
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#where-to-go-next" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Where to go next
       
     </span>
   </a>
@@ -929,27 +1005,39 @@
 
 
 <h1 id="capsailer">Capsailer</h1>
-<p>Capsailer is a CLI tool for delivering Kubernetes applications into air-gapped (offline) environments.</p>
-<h2 id="overview">Overview</h2>
-<p>Capsailer allows you to define Helm charts and container images, package them into a portable archive, and deploy them into an air-gapped Kubernetes environment by installing a local registry and Helm chart server.</p>
-<h2 id="features">Features</h2>
-<ul>
-<li>Download container images and Helm charts from public or private repositories</li>
-<li>Package everything into a single, portable archive file</li>
-<li>Deploy the bundle in an air-gapped environment</li>
-<li>Set up a local container registry and Helm chart repository</li>
-<li>Self-contained CLI that doesn't require Docker or skopeo for image operations</li>
-<li>Built-in support for pushing container images and Helm charts without external dependencies</li>
-<li>Automated chart repository deployment and publishing</li>
-</ul>
-<h2 id="how-it-works">How It Works</h2>
-<p>Capsailer provides an all-in-one solution for air-gapped Kubernetes deployments:</p>
+<p>Capsailer gets container images and Helm charts into Kubernetes clusters that have no internet access.</p>
+<h2 id="the-problem">The problem</h2>
+<p>An air-gapped cluster cannot pull <code>nginx:1.25</code> from Docker Hub, and the Helm charts you install still point at those public images. You have to download everything on a connected machine, carry it across, put it in a registry the cluster can reach, and change every image name to match. Doing that by hand is slow and easy to get wrong.</p>
+<h2 id="how-capsailer-helps">How Capsailer helps</h2>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a> connected machine                          air-gapped side
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>┌──────────────────────┐   copy file    ┌─────────────────────────────────────┐
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>│ manifest.yaml        │  ───────────►  │ capsailer push                      │
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>│ capsailer build      │  bundle.tar.gz │   images ──► your registry          │
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>│  images + charts     │                │   charts ──► ChartMuseum (optional) │
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>│  names rewritten     │                │ helm install                        │
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>└──────────────────────┘                └─────────────────────────────────────┘
+</code></pre></div>
 <ol>
-<li><strong>Bundle Creation</strong>: Package container images and Helm charts into a portable bundle</li>
-<li><strong>Registry Infrastructure</strong>: Deploy a container registry and Helm chart repository</li>
-<li><strong>Push Mechanism</strong>: Upload images and charts without requiring external tools like Docker or skopeo</li>
+<li><strong>Build</strong>: list images and charts in a manifest. <code>capsailer build</code> downloads them into one bundle file and can rewrite the image names inside the charts to point to your registry.</li>
+<li><strong>Push</strong>: <code>capsailer push</code> uploads the images to a registry. Use one you already have (Harbor, Artifactory, <code>registry:2</code>), or let <code>capsailer registry</code> deploy one in your cluster.</li>
+<li><strong>Install</strong>: run <code>helm install</code>. The charts already ask for the names that now exist in your registry.</li>
 </ol>
-<p>Unlike other solutions, Capsailer handles both container images and Helm charts natively, without relying on external tools in the air-gapped environment. </p>
+<h2 id="why-use-it">Why use it</h2>
+<ul>
+<li><strong>One binary.</strong> Building bundles and pushing images need no Docker, skopeo or other tools.</li>
+<li><strong>Names that match.</strong> <code>build</code> and <code>push</code> follow one naming rule, so the names in the charts are the names in the registry.</li>
+<li><strong>Works with the registry you have.</strong> Push to any registry with <code>--external-registry</code>, including with a path prefix like <code>harbor.example.com:5000/nai</code>.</li>
+<li><strong>Handles vendor tarballs.</strong> A <code>docker save</code> file with many images and short names like <code>nutanix/nai-api:v2.8.1</code> can be pushed as it is.</li>
+<li><strong>Safe to preview.</strong> <code>--dry-run</code> prints every <code>source -&gt; destination</code> before anything is uploaded.</li>
+</ul>
+<h2 id="where-to-go-next">Where to go next</h2>
+<ul>
+<li>New here? Follow <a href="getting-started/">Getting Started</a>. It takes five minutes and needs no cluster.</li>
+<li>Have a vendor tarball? See <a href="commands/push/#pushing-a-vendor-docker-save-archive">Pushing a vendor archive</a>.</li>
+<li>Something failed? See <a href="troubleshooting/">Troubleshooting</a>.</li>
+<li>Want to know what it does not do? See <a href="limitations/">Limitations</a>.</li>
+<li>Looking for an option? See the <a href="commands/overview/">command reference</a>.</li>
+</ul>
 
 
 
