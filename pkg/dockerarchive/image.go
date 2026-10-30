@@ -70,8 +70,13 @@ func PushImage(raw, target string, load ImageLoader, opts Options) (Mapping, err
 		return m, err
 	}
 
-	_, _ = fmt.Fprintf(out, "Pushing %s -> %s\n", raw, dest.Name())
-	if err := remote.Write(dest, img, remoteOpts...); err != nil {
+	lw := newLiveWriter(out)
+	progress := newPushProgress(lw, 1)
+	defer progress.close()
+	err = progress.push(raw, dest.Name(), func(updates chan<- v1.Update) error {
+		return remote.Write(dest, img, append(remoteOpts[:len(remoteOpts):len(remoteOpts)], remote.WithProgress(updates))...)
+	})
+	if err != nil {
 		return m, fmt.Errorf("pushing %s: %w", dest.Name(), err)
 	}
 	return m, nil

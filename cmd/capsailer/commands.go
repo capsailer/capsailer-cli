@@ -402,8 +402,7 @@ func pushImagesFromBundle(bundlePath, registryURL string, po pushOptions) error 
 	opts := po.archiveOptions()
 	opts.OmitLibraryNamespace = true
 
-	// With --jobs, several tars are pushed at once. Each tar gets its own output
-	// buffer, printed in one piece when it is done, so lines never interleave.
+	// With --jobs, several tars are pushed at once.
 	jobs := po.Jobs
 	if jobs < 1 {
 		jobs = 1
@@ -416,23 +415,33 @@ func pushImagesFromBundle(bundlePath, registryURL string, po pushOptions) error 
 		sem    = make(chan struct{}, jobs)
 		failed []string
 	)
-	for _, imageTar := range imageTars {
+	for i, imageTar := range imageTars {
 		sem <- struct{}{}
 		wg.Add(1)
-		go func(imageTar string) {
+		go func(n int, imageTar string) {
 			defer func() { <-sem; wg.Done() }()
 
+			// One tar at a time can write straight to the terminal, which allows
+			// a live progress line. Parallel tars are buffered and printed in one
+			// piece, so lines never interleave.
 			var buf bytes.Buffer
-			err := pushBundleTar(imageTar, registryURL, opts, po.DryRun, &buf)
+			var out io.Writer = &buf
+			if jobs == 1 {
+				out = os.Stdout
+			}
+			label := fmt.Sprintf("[%d/%d] ", n, len(imageTars))
+			err := pushBundleTar(label, imageTar, registryURL, opts, po.DryRun, out)
 
 			mu.Lock()
 			defer mu.Unlock()
-			_, _ = os.Stdout.Write(buf.Bytes())
+			if out == &buf {
+				_, _ = os.Stdout.Write(buf.Bytes())
+			}
 			if err != nil {
 				// Reported once, in the summary error below.
 				failed = append(failed, err.Error())
 			}
-		}(imageTar)
+		}(i+1, imageTar)
 	}
 	wg.Wait()
 	sort.Strings(failed)
@@ -450,9 +459,9 @@ func pushImagesFromBundle(bundlePath, registryURL string, po pushOptions) error 
 }
 
 // pushBundleTar pushes one image tar from a bundle, writing progress to out.
-func pushBundleTar(imageTar, registryURL string, opts dockerarchive.Options, dryRun bool, out io.Writer) error {
+func pushBundleTar(prefix, imageTar, registryURL string, opts dockerarchive.Options, dryRun bool, out io.Writer) error {
 	base := filepath.Base(imageTar)
-	_, _ = fmt.Fprintf(out, "Processing image %s\n", base)
+	_, _ = fmt.Fprintf(out, "%sProcessing image %s\n", prefix, base)
 	opts.Out = out
 
 	// The destination comes from the RepoTags in the tar's manifest.json.

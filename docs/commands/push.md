@@ -70,6 +70,35 @@ capsailer push --bundle nai-images.tar --external-registry 10.55.1.16:5000 --use
 capsailer push --bundle nai-images.tar --external-registry 10.55.1.16:5000 --dry-run
 ```
 
+## Progress
+
+`push` shows how far it is. What you see depends on where the output goes.
+
+**In a terminal**, a status line stays at the bottom while finished images scroll above it:
+
+```
+  [11/41] Pushed nutanix/nai-api:v2.8.1 (312.4 MB, 8.2s)
+  [12/41] Pushing nutanix/nai-vllm:v0.26.0-gpu -> 10.55.1.16:5000/nai/nutanix/nai-vllm:v0.26.0-gpu
+[██████░░░░░░░░░░░░░░] 12/41 · 4.2 GB · 45.0 MB/s · 2m10s · now: nai-vllm:v0.26.0-gpu 27%
+```
+
+The bar counts finished images. The line also shows the data processed so far, the average speed, the elapsed time, and the images being pushed right now with their percentage (with `--jobs`, the first two and a count of the rest).
+
+**In a log, a pipe or CI**, no status line is drawn, because it would fill the log with control characters. Every image gets a `[n/total]` line when it starts and when it ends. A long upload also gets a line every 15 seconds while data is moving:
+
+```
+  [12/41] Pushing nutanix/nai-vllm:v0.26.0-gpu -> 10.55.1.16:5000/nai/nutanix/nai-vllm:v0.26.0-gpu
+  ... [12/41] nutanix/nai-vllm:v0.26.0-gpu: 1.2 GB / 4.5 GB (27%)
+  [12/41] Pushed nutanix/nai-vllm:v0.26.0-gpu (4.5 GB, 1m12s)
+```
+
+Good to know:
+
+- Sizes are compressed sizes, as sent to the registry. Layers the registry already has count as done at once, so the speed can look higher than your network.
+- A large image can sit at 0% for a while at the start, before bytes move, while its layers are prepared.
+- With `--bundle` holding many image tars, each tar is shown as `[n/total] Processing image ...`.
+- With `--jobs` greater than 1 on a bundle, the output of each tar is printed when that tar is finished.
+
 ## Pushing a vendor `docker save` archive
 
 A tarball created with `docker save` contains a `manifest.json` that names each image in its `RepoTags` list. These are usually short names without a registry:

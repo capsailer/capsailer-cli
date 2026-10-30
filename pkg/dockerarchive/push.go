@@ -199,8 +199,10 @@ func PushArchive(path, target string, opts Options) (*Result, error) {
 		ctx = context.Background()
 	}
 
-	// Output from concurrent pushes must not interleave within a line.
-	out = &syncWriter{w: out}
+	// Output from concurrent pushes must not interleave within a line. On a
+	// terminal the writer also keeps a live status line below the output.
+	lw := newLiveWriter(out)
+	out = lw
 
 	tgt, err := ParseTarget(target, opts.TargetPrefix, opts.PlainHTTP)
 	if err != nil {
@@ -268,6 +270,9 @@ func PushArchive(path, target string, opts Options) (*Result, error) {
 		jobs = 1
 	}
 
+	progress := newPushProgress(lw, plan.TagCount())
+	defer progress.close()
+
 	var (
 		mu  sync.Mutex // protects result
 		wg  sync.WaitGroup
@@ -297,8 +302,10 @@ func PushArchive(path, target string, opts Options) (*Result, error) {
 			}
 
 			for _, m := range planned.Mappings {
-				_, _ = fmt.Fprintf(out, "  Pushing %s -> %s\n", m.Source, m.Dest.Name())
-				if err := remote.Write(m.Dest, img, remoteOpts...); err != nil {
+				err := progress.push(m.Source, m.Dest.Name(), func(updates chan<- v1.Update) error {
+					return remote.Write(m.Dest, img, append(remoteOpts[:len(remoteOpts):len(remoteOpts)], remote.WithProgress(updates))...)
+				})
+				if err != nil {
 					fail(m, fmt.Errorf("pushing %s: %w", m.Dest.Name(), err))
 					continue
 				}
@@ -309,26 +316,15 @@ func PushArchive(path, target string, opts Options) (*Result, error) {
 		}(planned)
 	}
 	wg.Wait()
+	progress.close()
 
-	_, _ = fmt.Fprintf(out, "Pushed %d tag(s), %d failed\n", len(result.Pushed), len(result.Failed))
+	_, _ = fmt.Fprintf(out, "Pushed %d tag(s), %d failed in %s\n", len(result.Pushed), len(result.Failed), roundDuration(progress.elapsed()))
 	if len(result.Failed) > 0 {
 		// Each failure was already reported on out and is in result.Failed;
 		// repeating the messages here would only print them twice.
 		return result, fmt.Errorf("%d of %d tag(s) failed (see the FAILED lines above)", len(result.Failed), plan.TagCount())
 	}
 	return result, nil
-}
-
-// syncWriter serializes writes so lines from concurrent pushes stay intact.
-type syncWriter struct {
-	mu sync.Mutex
-	w  io.Writer
-}
-
-func (s *syncWriter) Write(p []byte) (int, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	return s.w.Write(p)
 }
 
 // PushArchiveAs pushes the single image in the archive at path to the exact

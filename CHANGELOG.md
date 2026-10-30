@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- `push` shows progress: a live status line in a terminal (overall bar, data processed, speed, elapsed time, current images), and `[n/total]` lines with a periodic update for long uploads in logs and CI.
+
 ## 0.5.1 - 2026-10-30
 
 ### Fixed
