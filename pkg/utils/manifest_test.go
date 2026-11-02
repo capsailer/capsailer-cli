@@ -79,3 +79,42 @@ charts:
 		t.Errorf("Expected chart name to be test-chart, got %s", manifest.Charts[0].Name)
 	}
 }
+
+func TestValidateManifestChartRepositories(t *testing.T) {
+	ca := t.TempDir() + "/ca.pem"
+	if err := os.WriteFile(ca, []byte("x"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	chart := func(mod func(*Chart)) *Manifest {
+		c := Chart{Name: "web", Repo: "https://charts.example.com", Version: "1.0.0"}
+		mod(&c)
+		return &Manifest{Charts: []Chart{c}}
+	}
+
+	valid := map[string]func(*Chart){
+		"https":            func(c *Chart) {},
+		"http":             func(c *Chart) { c.Repo = "http://charts.example.com" },
+		"oci":              func(c *Chart) { c.Repo = "oci://registry.example.com/charts" },
+		"uppercase scheme": func(c *Chart) { c.Repo = "OCI://registry.example.com/charts" },
+		"login":            func(c *Chart) { c.Username, c.PasswordEnv = "robot", "PW" },
+		"ca file":          func(c *Chart) { c.CAFile = ca },
+	}
+	for name, mod := range valid {
+		if err := validateManifest(chart(mod)); err != nil {
+			t.Errorf("%s: unexpected error: %v", name, err)
+		}
+	}
+
+	invalid := map[string]func(*Chart){
+		"no scheme":          func(c *Chart) { c.Repo = "charts.example.com" },
+		"unsupported scheme": func(c *Chart) { c.Repo = "ftp://charts.example.com" },
+		"username only":      func(c *Chart) { c.Username = "robot" },
+		"passwordEnv only":   func(c *Chart) { c.PasswordEnv = "PW" },
+		"missing ca file":    func(c *Chart) { c.CAFile = "/does/not/exist.pem" },
+	}
+	for name, mod := range invalid {
+		if err := validateManifest(chart(mod)); err == nil {
+			t.Errorf("%s: expected an error", name)
+		}
+	}
+}

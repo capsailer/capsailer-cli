@@ -8,11 +8,13 @@ Know these before you rely on Capsailer. Each item says what to do instead.
 
 **Capsailer bundles the images you list.** `build` renders each chart and warns about images the charts use that the manifest lacks, and `--chart-images=add` adds them for you. See [Chart Images](commands/build.md#chart-images). The check only finds what a chart renders as an `image:` field, so images passed as arguments or environment variables, and images an operator starts later, still have to be listed by hand.
 
-**Private images need a Docker login on the build machine.** `build` reads `~/.docker/config.json`. There are no `--username` or `--password` options on `build`.
+**Private images need a Docker login on the build machine.** `build` reads `~/.docker/config.json`. There are no `--username` or `--password` options on `build`; only charts have per-chart credentials in the manifest.
 
 ## Charts
 
-**Only classic Helm repositories work.** A repository must serve an `index.yaml` over HTTP or HTTPS, without credentials. OCI chart registries (`oci://...`) and repositories that need a login are not supported by `build`. Download such a chart with `helm pull` and install it from the file yourself.
+**Chart logins are basic authentication.** `build` downloads charts from classic Helm repositories and OCI registries, with a user name and password (`username` and `passwordEnv` in the manifest, `helm repo add --username`, `helm registry login` or `docker login`). Other schemes, such as tokens from an identity provider, work only where the registry accepts them as a password or where a Docker credential helper supplies them for OCI registries. Chart signatures (`.prov` files) are not checked or carried into the bundle.
+
+**Dependencies are not downloaded for you.** A chart is taken as the repository serves it. Subcharts must already be packed inside it, which is the case for charts built with `helm package`.
 
 **Chart image detection depends on rendering.** Charts are rendered offline with the values file from the manifest. A template that cannot render without values you only set at install time is skipped (with a warning), and subcharts that are not packed inside the chart cannot be inspected. Resources that run for `helm test` are not counted. Charts are rendered for Kubernetes 1.31, so a chart that switches images by cluster version may differ on your cluster.
 

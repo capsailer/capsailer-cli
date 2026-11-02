@@ -10,14 +10,13 @@ import (
 	"time"
 
 	"github.com/capsailer/capsailer-cli/pkg/chartimages"
+	"github.com/capsailer/capsailer-cli/pkg/chartrepo"
 	"github.com/capsailer/capsailer-cli/pkg/helm"
 	"github.com/capsailer/capsailer-cli/pkg/utils"
 	"github.com/google/go-containerregistry/pkg/name"
 	v1 "github.com/google/go-containerregistry/pkg/v1"
 	"github.com/google/go-containerregistry/pkg/v1/remote"
 	"github.com/google/go-containerregistry/pkg/v1/tarball"
-	"helm.sh/helm/v3/pkg/getter"
-	"helm.sh/helm/v3/pkg/repo"
 )
 
 // BuildOptions defines options for the build process
@@ -390,137 +389,59 @@ func checkPlatform(img v1.Image, want *v1.Platform) error {
 	return nil
 }
 
-// downloadCharts downloads Helm charts
+// downloadCharts downloads Helm charts from classic repositories and OCI
+// registries.
 func (b *Builder) downloadCharts(charts []utils.Chart, outputDir string) error {
 	for _, chart := range charts {
-		// Create a chart repository
-		repoURL := chart.Repo
-		repoName := fmt.Sprintf("capsailer-%s", chart.Name)
-
-		// Create temp directory for repo cache
-		cacheDir, err := os.MkdirTemp("", "capsailer-helm-cache")
+		src, err := chartSource(chart, os.Getenv)
 		if err != nil {
-			return fmt.Errorf("failed to create temp directory for helm cache: %w", err)
+			return err
 		}
-		defer func() {
-			if err := os.RemoveAll(cacheDir); err != nil {
-				fmt.Fprintf(os.Stderr, "Error removing cache directory: %v\n", err)
-			}
-		}()
-
-		// Initialize the chart repository and download the index file
-		if err := initChartRepo(repoName, repoURL, cacheDir); err != nil {
-			return fmt.Errorf("failed to initialize chart repository: %w", err)
+		if src.Username != "" {
+			fmt.Printf("Downloading %s %s from %s as user %s\n", chart.Name, chart.Version, chart.Repo, src.Username)
 		}
 
-		// Find the chart version in the index
-		indexPath := filepath.Join(cacheDir, fmt.Sprintf("%s-index.yaml", repoName))
-		indexFile, err := repo.LoadIndexFile(indexPath)
-		if err != nil {
-			return fmt.Errorf("failed to load repository index: %w", err)
-		}
-
-		chartVersions, ok := indexFile.Entries[chart.Name]
-		if !ok {
-			return fmt.Errorf("chart %s not found in repository", chart.Name)
-		}
-
-		// Find the requested version
-		var chartURL string
-		for _, ver := range chartVersions {
-			if ver.Version == chart.Version {
-				if len(ver.URLs) == 0 {
-					return fmt.Errorf("no download URL found for chart %s version %s", chart.Name, chart.Version)
-				}
-				chartURL = ver.URLs[0]
-				break
-			}
-		}
-
-		if chartURL == "" {
-			return fmt.Errorf("chart version %s not found for %s", chart.Version, chart.Name)
-		}
-
-		// If URL is relative, prepend the repo URL
-		if !strings.HasPrefix(chartURL, "http://") && !strings.HasPrefix(chartURL, "https://") {
-			chartURL = strings.TrimSuffix(repoURL, "/") + "/" + strings.TrimPrefix(chartURL, "/")
-		}
-
-		// Add progress bar
 		chartName := fmt.Sprintf("%s-%s", chart.Name, chart.Version)
-		b.tracker.AddProgressBar(chartName, 100) // We'll update this in chunks
+		b.tracker.AddProgressBar(chartName, 100) // 100 stands for the whole download
 
-		// Set up HTTP getter
-		getters := getter.Providers{
-			getter.Provider{
-				Schemes: []string{"http", "https"},
-				New:     getter.NewHTTPGetter,
-			},
+		if _, err := chartrepo.WriteChart(context.Background(), src, outputDir); err != nil {
+			b.tracker.Finish(chartName)
+			return fmt.Errorf("chart %s %s: %w", chart.Name, chart.Version, err)
 		}
 
-		// Get an HTTP client
-		httpGetter, err := getters.ByScheme("https")
-		if err != nil {
-			return fmt.Errorf("failed to get HTTP getter: %w", err)
-		}
-
-		// Download the chart
-		chartFileName := fmt.Sprintf("%s-%s.tgz", chart.Name, chart.Version)
-		outputPath := filepath.Join(outputDir, chartFileName)
-
-		// Download the chart data
-		data, err := httpGetter.Get(chartURL)
-		if err != nil {
-			return fmt.Errorf("failed to download chart: %w", err)
-		}
-
-		// Write chart data to file
-		if err := os.WriteFile(outputPath, data.Bytes(), 0644); err != nil {
-			return fmt.Errorf("failed to write chart file: %w", err)
-		}
-
-		// Update progress to 100%
 		b.tracker.Increment(chartName, 100)
-
-		// Mark progress as complete
 		b.tracker.Finish(chartName)
 	}
 
 	return nil
 }
 
-// Helper function to initialize a chart repository
-func initChartRepo(name, url, cacheDir string) error {
-	// Create repo entry
-	entry := &repo.Entry{
-		Name: name,
-		URL:  url,
+// chartSource turns a manifest entry into a download source. The password is
+// read from the environment variable named by passwordEnv. Without a username
+// in the manifest, a repository added with 'helm repo add' supplies the
+// credentials.
+func chartSource(chart utils.Chart, getenv func(string) string) (chartrepo.Source, error) {
+	src := chartrepo.Source{
+		Name:                  chart.Name,
+		Version:               chart.Version,
+		Repo:                  strings.TrimSpace(chart.Repo),
+		Username:              chart.Username,
+		CAFile:                chart.CAFile,
+		InsecureSkipTLSVerify: chart.InsecureSkipTLSVerify,
 	}
-
-	// Create providers
-	providers := getter.Providers{
-		getter.Provider{
-			Schemes: []string{"http", "https"},
-			New:     getter.NewHTTPGetter,
-		},
+	if chart.PasswordEnv != "" {
+		src.Password = getenv(chart.PasswordEnv)
+		if src.Password == "" {
+			return src, fmt.Errorf("chart %s: the environment variable %s (passwordEnv) is not set or empty", chart.Name, chart.PasswordEnv)
+		}
 	}
-
-	// Create chart repository
-	chartRepo, err := repo.NewChartRepository(entry, providers)
-	if err != nil {
-		return err
+	if src.Username == "" {
+		if withHelm, ok := chartrepo.WithHelmRepository(src); ok {
+			fmt.Printf("Using the settings of %s from 'helm repo add'\n", chart.Repo)
+			src = withHelm
+		}
 	}
-
-	// Set cache path
-	chartRepo.CachePath = cacheDir
-
-	// Download the index file
-	_, err = chartRepo.DownloadIndexFile()
-	if err != nil {
-		return fmt.Errorf("failed to download repository index: %w", err)
-	}
-
-	return nil
+	return src, nil
 }
 
 // copyValuesFiles copies Helm chart values files

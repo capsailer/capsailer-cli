@@ -12,6 +12,22 @@ The image or tag does not exist on that registry. Check the spelling, and check 
 
 The image is private. Run `docker login <registry>` on the build machine. `build` reads `~/.docker/config.json`.
 
+### `the repository asks for a login` or `rejected the credentials` when downloading a chart
+
+The chart repository or OCI registry needs a login. Set `username` and `passwordEnv` on the chart in the manifest and export the variable, or use `helm repo add --username ...` (classic repositories), `helm registry login` or `docker login` (OCI). A rejected login means the user or password is wrong, or the user may not read that chart. See [Private Charts](user-guide/creating-manifests.md#private-charts).
+
+### `the environment variable ... (passwordEnv) is not set or empty`
+
+The manifest names a password variable that is not set in the shell where you run `build`. Export it first.
+
+### `x509: certificate signed by unknown authority` when downloading a chart
+
+The chart repository uses a certificate from your organization's CA. Add the CA to the system trust store, or set `caFile` to the PEM file on that chart in the manifest.
+
+### `is not a Helm chart: it has no ... layer`
+
+The `oci://` path points to something that is not a Helm chart, usually a container image. Charts and images can live in the same registry under different paths. Check `repo` and `name`.
+
 ### `chart <name> not found in repository` or `chart version <x> not found for <name>`
 
 The `repo` URL is wrong, or that version is not in the repository's `index.yaml`. List versions with `helm search repo <name> --versions` after `helm repo add`.

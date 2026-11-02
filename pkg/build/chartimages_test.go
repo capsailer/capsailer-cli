@@ -147,3 +147,39 @@ func TestBuildRejectsInvalidChartImagesMode(t *testing.T) {
 		t.Errorf("err = %v, want a --chart-images error", err)
 	}
 }
+
+func TestChartSource(t *testing.T) {
+	env := func(vars map[string]string) func(string) string {
+		return func(k string) string { return vars[k] }
+	}
+	// An isolated, empty Helm configuration keeps the test independent of the machine.
+	t.Setenv("HELM_REPOSITORY_CONFIG", filepath.Join(t.TempDir(), "repositories.yaml"))
+
+	t.Run("the password comes from the environment", func(t *testing.T) {
+		src, err := chartSource(utils.Chart{
+			Name: "web", Version: "1.0.0", Repo: " oci://registry.example.com/charts ",
+			Username: "robot", PasswordEnv: "CHART_PASSWORD", CAFile: "ca.pem", InsecureSkipTLSVerify: true,
+		}, env(map[string]string{"CHART_PASSWORD": "s3cret"}))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if src.Username != "robot" || src.Password != "s3cret" || src.Repo != "oci://registry.example.com/charts" ||
+			src.CAFile != "ca.pem" || !src.InsecureSkipTLSVerify || !src.IsOCI() {
+			t.Errorf("source = %+v", src)
+		}
+	})
+
+	t.Run("a missing variable is an error that names it but not the chart's secret", func(t *testing.T) {
+		_, err := chartSource(utils.Chart{Name: "web", Repo: "https://charts.example.com", Username: "robot", PasswordEnv: "CHART_PASSWORD"}, env(nil))
+		if err == nil || !strings.Contains(err.Error(), "CHART_PASSWORD") {
+			t.Errorf("err = %v, want one that names CHART_PASSWORD", err)
+		}
+	})
+
+	t.Run("anonymous by default", func(t *testing.T) {
+		src, err := chartSource(utils.Chart{Name: "web", Version: "1.0.0", Repo: "https://charts.example.com"}, env(nil))
+		if err != nil || src.Username != "" || src.Password != "" {
+			t.Errorf("source = %+v, err = %v", src, err)
+		}
+	})
+}

@@ -145,7 +145,7 @@ Run `capsailer <command> --help` for all options.
 
 | Task | Needs |
 |------|-------|
-| `init`, `build` | Internet access. Registry credentials are read from `~/.docker/config.json` |
+| `init`, `build` | Internet access. Image credentials are read from `~/.docker/config.json`. Charts can come from private repositories and OCI registries (see [Private charts](docs/user-guide/creating-manifests.md#private-charts)) |
 | `push --external-registry` | Network access to the registry |
 | `registry`, `push` to the built-in registry | `kubectl` and cluster access |
 | `registry` in an air-gapped cluster | `docker`, only to load the `registry:2` image from a bundle |

@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- `build` downloads charts from **OCI registries** (`repo: oci://registry.example.com/charts`) and from **private chart repositories**. A chart takes `username` and `passwordEnv` (the name of an environment variable, so the password stays out of the manifest), `caFile` and `insecureSkipTLSVerify`. Without them, a repository added with `helm repo add --username`, `helm registry login` or `docker login` supplies the login.
+- Errors from chart downloads say what to do: log in, set `caFile`, or check the user's access.
+
+### Changed
+
+- The manifest rejects a chart `repo` that does not start with `https://`, `http://` or `oci://`.
+
 ## 0.7.0 - 2026-11-02
 
 ### Added

@@ -11,7 +11,7 @@ capsailer build [--manifest manifest.yaml] [--output capsailer-bundle.tar.gz] [o
 ## What It Does
 
 1. Reads and validates the manifest.
-2. Downloads every chart from its Helm repository.
+2. Downloads every chart from its Helm repository or OCI registry.
 3. Renders each chart and compares the images it uses with the manifest. See [Chart Images](#chart-images).
 4. Pulls every image and saves it as a tar file. Four images are pulled at a time.
 5. With `--rewrite-image-references`, changes the image names inside each chart to your registry.
@@ -89,7 +89,9 @@ Each bundle's charts then point at the path that holds the right architecture.
 
 ## Credentials
 
-Images are pulled with the credentials in `~/.docker/config.json`. Run `docker login <registry>` before building if an image is private. Chart repositories must be classic Helm repositories (an `index.yaml` over HTTP or HTTPS) that are reachable without credentials. OCI chart registries are not supported.
+Images are pulled with the credentials in `~/.docker/config.json`. Run `docker login <registry>` before building if an image is private.
+
+Charts can come from classic Helm repositories and from OCI registries (`repo: oci://...`). For a private one, set `username` and `passwordEnv` (the name of an environment variable with the password) on the chart in the manifest. Without them, Capsailer uses a repository added with `helm repo add --username`, or a login from `helm registry login` or `docker login`. See [Private Charts](../user-guide/creating-manifests.md#private-charts).
 
 ## How Rewriting Works
 

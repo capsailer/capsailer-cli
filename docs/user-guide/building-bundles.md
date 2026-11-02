@@ -33,7 +33,7 @@ capsailer build --manifest manifest.yaml --output capsailer-bundle.tar.gz
 capsailer build --manifest manifest.yaml --output my-bundle.tar.gz
 ```
 
-Image downloads use the credentials in `~/.docker/config.json`, so run `docker login <registry>` for private images. Chart repositories must be reachable without credentials.
+Image downloads use the credentials in `~/.docker/config.json`, so run `docker login <registry>` for private images. Private chart repositories and OCI chart registries are supported; see [Private Charts](creating-manifests.md#private-charts).
 
 ## Rewriting Image References
 
