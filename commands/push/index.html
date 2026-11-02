@@ -767,6 +767,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#progress" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Progress
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#pushing-a-vendor-docker-save-archive" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1000,6 +1011,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#progress" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Progress
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#pushing-a-vendor-docker-save-archive" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1156,15 +1178,35 @@
 <a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a><span class="c1"># Preview what a vendor archive would be pushed as</span>
 <a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a>capsailer<span class="w"> </span>push<span class="w"> </span>--bundle<span class="w"> </span>nai-images.tar<span class="w"> </span>--external-registry<span class="w"> </span><span class="m">10</span>.55.1.16:5000<span class="w"> </span>--dry-run
 </code></pre></div>
+<h2 id="progress">Progress</h2>
+<p><code>push</code> shows how far it is. What you see depends on where the output goes.</p>
+<p><strong>In a terminal</strong>, a status line stays at the bottom while finished images scroll above it:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>  [11/41] Pushed nutanix/nai-api:v2.8.1 (312.4 MB, 8.2s)
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>  [12/41] Pushing nutanix/nai-vllm:v0.26.0-gpu -&gt; 10.55.1.16:5000/nai/nutanix/nai-vllm:v0.26.0-gpu
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>[██████░░░░░░░░░░░░░░] 12/41 · 4.2 GB · 45.0 MB/s · 2m10s · now: nai-vllm:v0.26.0-gpu 27%
+</code></pre></div>
+<p>The bar counts finished images. The line also shows the data processed so far, the average speed, the elapsed time, and the images being pushed right now with their percentage (with <code>--jobs</code>, the first two and a count of the rest).</p>
+<p><strong>In a log, a pipe or CI</strong>, no status line is drawn, because it would fill the log with control characters. Every image gets a <code>[n/total]</code> line when it starts and when it ends. A long upload also gets a line every 15 seconds while data is moving:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>  [12/41] Pushing nutanix/nai-vllm:v0.26.0-gpu -&gt; 10.55.1.16:5000/nai/nutanix/nai-vllm:v0.26.0-gpu
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>  ... [12/41] nutanix/nai-vllm:v0.26.0-gpu: 1.2 GB / 4.5 GB (27%)
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>  [12/41] Pushed nutanix/nai-vllm:v0.26.0-gpu (4.5 GB, 1m12s)
+</code></pre></div>
+<p>Good to know:</p>
+<ul>
+<li>Sizes are compressed sizes, as sent to the registry. Layers the registry already has count as done at once, so the speed can look higher than your network.</li>
+<li>A large image can sit at 0% for a while at the start, before bytes move, while its layers are prepared.</li>
+<li>With <code>--bundle</code> holding many image tars, each tar is shown as <code>[n/total] Processing image ...</code>.</li>
+<li>With <code>--jobs</code> greater than 1 on a bundle, the output of each tar is printed when that tar is finished.</li>
+</ul>
 <h2 id="pushing-a-vendor-docker-save-archive">Pushing a vendor <code>docker save</code> archive</h2>
 <p>A tarball created with <code>docker save</code> contains a <code>manifest.json</code> that names each image in its <code>RepoTags</code> list. These are usually short names without a registry:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="p">[</span>
-<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">  </span><span class="p">{</span>
-<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="w">    </span><span class="nt">"Config"</span><span class="p">:</span><span class="w"> </span><span class="s2">"b5b2b2...json"</span><span class="p">,</span>
-<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="w">    </span><span class="nt">"RepoTags"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"nutanix/nai-inference-ui:v2.8.1"</span><span class="p">,</span><span class="w"> </span><span class="s2">"nutanix/nai-api:v2.8.1"</span><span class="p">],</span>
-<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="w">    </span><span class="nt">"Layers"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"layer1.tar"</span><span class="p">,</span><span class="w"> </span><span class="s2">"layer2.tar"</span><span class="p">]</span>
-<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="w">  </span><span class="p">}</span>
-<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="p">]</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="p">[</span>
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="w">  </span><span class="p">{</span>
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="w">    </span><span class="nt">"Config"</span><span class="p">:</span><span class="w"> </span><span class="s2">"b5b2b2...json"</span><span class="p">,</span>
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="w">    </span><span class="nt">"RepoTags"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"nutanix/nai-inference-ui:v2.8.1"</span><span class="p">,</span><span class="w"> </span><span class="s2">"nutanix/nai-api:v2.8.1"</span><span class="p">],</span>
+<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="w">    </span><span class="nt">"Layers"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"layer1.tar"</span><span class="p">,</span><span class="w"> </span><span class="s2">"layer2.tar"</span><span class="p">]</span>
+<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="w">  </span><span class="p">}</span>
+<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="p">]</span>
 </code></pre></div>
 <p>Tools built on go-containerregistry (such as <code>crane</code>) cannot push this as it is. A name like <code>nutanix/nai-api</code> does not say which registry to use, so it resolves to Docker Hub or is rejected under strict validation. An archive with more than one image is also rejected outright (<code>tarball must contain only a single image</code>).</p>
 <p>When <code>--bundle</code> points to a <code>.tar</code> file with a root <code>manifest.json</code>, <code>capsailer push</code> reads every image in the archive and rewrites each <code>RepoTag</code> to the target registry before pushing:</p>
