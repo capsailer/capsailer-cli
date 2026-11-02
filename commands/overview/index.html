@@ -504,6 +504,8 @@
       
         
       
+        
+      
     
     
     
@@ -782,6 +784,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../verify/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    verify
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../unpack/" class="md-nav__link">
         
   
@@ -1034,6 +1064,10 @@
 <td>Push images (and charts, for the built-in registry)</td>
 </tr>
 <tr>
+<td><a href="../verify/"><code>verify</code></a></td>
+<td>Check that a registry holds every image a bundle needs</td>
+</tr>
+<tr>
 <td><a href="../unpack/"><code>unpack</code></a></td>
 <td>Extract a bundle into the current directory</td>
 </tr>
@@ -1043,13 +1077,14 @@
 <p>On a connected machine:</p>
 <ol>
 <li><code>init</code> to check your manifest</li>
-<li><code>build</code> to create the bundle</li>
+<li><code>build</code> to create the bundle. It warns about images the charts use that are not in the manifest.</li>
 </ol>
 <p>In the air-gapped environment, either:</p>
 <ul>
 <li><strong>Registry you already have</strong>: <code>push --external-registry &lt;host&gt;</code>, then <code>helm install</code> from the charts in the bundle (<code>unpack</code> extracts them).</li>
 <li><strong>Registry deployed by Capsailer</strong>: <code>registry</code>, then <code>push --namespace &lt;ns&gt;</code>. Charts are published to ChartMuseum as well.</li>
 </ul>
+<p>Afterwards, <code>verify</code> confirms that the registry holds every image the bundle and its charts need.</p>
 <h2 id="flags">Flags</h2>
 <p>Every command accepts:</p>
 <table>
@@ -1069,7 +1104,7 @@
 <p>The root command also accepts <code>-v</code>, <code>--version</code>.</p>
 <p>Other flags belong to individual commands. <code>--kubeconfig</code> and <code>--namespace</code> exist on <code>registry</code> and <code>push</code> only. Run <code>capsailer &lt;command&gt; --help</code> to see exactly what a command accepts.</p>
 <h2 id="exit-codes">Exit Codes</h2>
-<p>All commands exit with <code>0</code> on success and <code>1</code> on any error. The error message is printed to standard output.</p>
+<p>All commands exit with <code>0</code> on success and <code>1</code> on any error. <code>verify</code> also exits with <code>1</code> when an image is missing. The error message is printed to standard output.</p>
 <h2 id="shell-completion">Shell Completion</h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>capsailer<span class="w"> </span>completion<span class="w"> </span>bash<span class="w"> </span>&gt;<span class="w"> </span>/etc/bash_completion.d/capsailer<span class="w">    </span><span class="c1"># or zsh, fish, powershell</span>
 </code></pre></div>

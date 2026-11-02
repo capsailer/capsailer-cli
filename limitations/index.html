@@ -502,6 +502,8 @@
       
         
       
+        
+      
     
     
     
@@ -669,6 +671,34 @@
     
   
     push
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../commands/verify/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    verify
   
 
     
@@ -1010,10 +1040,11 @@
 <p>Know these before you rely on Capsailer. Each item says what to do instead.</p>
 <h2 id="images">Images</h2>
 <p><strong>A bundle holds one platform.</strong> <code>build</code> downloads <code>linux/amd64</code> by default, whatever machine you build on. Use <code>--platform linux/arm64</code> for ARM nodes. A bundle cannot hold several architectures at once, so a cluster that mixes them needs one bundle per architecture, each pushed to its own registry or path. See <a href="../commands/build/#platform">Platform</a>.</p>
-<p><strong>Capsailer does not detect which images a chart needs.</strong> It bundles the images you list, nothing more. If one is missing, the chart installs but its pods cannot pull. Render the chart with <code>helm template</code> and list every image. See <a href="../user-guide/creating-manifests/#finding-the-images-a-chart-needs">Finding the images a chart needs</a>.</p>
+<p><strong>Capsailer bundles the images you list.</strong> <code>build</code> renders each chart and warns about images the charts use that the manifest lacks, and <code>--chart-images=add</code> adds them for you. See <a href="../commands/build/#chart-images">Chart Images</a>. The check only finds what a chart renders as an <code>image:</code> field, so images passed as arguments or environment variables, and images an operator starts later, still have to be listed by hand.</p>
 <p><strong>Private images need a Docker login on the build machine.</strong> <code>build</code> reads <code>~/.docker/config.json</code>. There are no <code>--username</code> or <code>--password</code> options on <code>build</code>.</p>
 <h2 id="charts">Charts</h2>
 <p><strong>Only classic Helm repositories work.</strong> A repository must serve an <code>index.yaml</code> over HTTP or HTTPS, without credentials. OCI chart registries (<code>oci://...</code>) and repositories that need a login are not supported by <code>build</code>. Download such a chart with <code>helm pull</code> and install it from the file yourself.</p>
+<p><strong>Chart image detection depends on rendering.</strong> Charts are rendered offline with the values file from the manifest. A template that cannot render without values you only set at install time is skipped (with a warning), and subcharts that are not packed inside the chart cannot be inspected. Resources that run for <code>helm test</code> are not counted. Charts are rendered for Kubernetes 1.31, so a chart that switches images by cluster version may differ on your cluster.</p>
 <p><strong>Image rewriting is limited to the chart's top-level <code>values.yaml</code>.</strong> These are not rewritten:</p>
 <ul>
 <li>images hard-coded in a template</li>
@@ -1034,6 +1065,7 @@
 <ul>
 <li><code>push --dry-run</code> works with <code>--bundle</code> only, not with <code>--image</code>.</li>
 <li><code>push --image</code> needs a running local Docker daemon.</li>
+<li><code>verify</code> finds charts' images by rendering them, so it has the same limits as chart image detection. It compares names, not content: a tag that exists but points to a different image is not noticed. The built-in registry has no address outside the cluster, so forward its port first.</li>
 <li><code>unpack</code> writes into the current directory and overwrites files with the same name.</li>
 <li><code>registry</code> and pushes to the built-in registry need <code>kubectl</code>. <code>registry</code> in a cluster without internet access also needs <code>docker</code> if it should load <code>registry:2</code> from a bundle, and that only helps single-node clusters such as kind or minikube.</li>
 </ul>

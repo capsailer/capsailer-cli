@@ -502,6 +502,8 @@
       
         
       
+        
+      
     
     
     
@@ -669,6 +671,34 @@
     
   
     push
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../commands/verify/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    verify
   
 
     
@@ -1576,7 +1606,7 @@
 <h3 id="registry-url-is-required-when-rewriting-image-references"><code>registry URL is required when rewriting image references</code></h3>
 <p><code>--rewrite-image-references</code> needs <code>--registry-url</code>.</p>
 <h3 id="a-chart-installs-but-its-pods-cannot-pull-an-image">A chart installs, but its pods cannot pull an image</h3>
-<p>The image is not in the bundle. Capsailer only bundles what the manifest lists. See <a href="../user-guide/creating-manifests/#finding-the-images-a-chart-needs">Finding the images a chart needs</a>.</p>
+<p>The image is not in the bundle or the registry. Capsailer only bundles what the manifest lists. Run <code>capsailer verify --bundle &lt;bundle&gt; --external-registry &lt;host&gt;</code> to list the images the charts use that the registry does not have. Rebuild with <code>--chart-images=add</code> to include them. See <a href="../commands/build/#chart-images">Chart Images</a> and <a href="../commands/verify/">verify</a>.</p>
 <h2 id="pushing">Pushing</h2>
 <h3 id="http-server-gave-http-response-to-https-client-or-connection-refused-on-port-443"><code>http: server gave HTTP response to HTTPS client</code>, or <code>connection refused</code> on port 443</h3>
 <p>The registry speaks plain HTTP. Add <code>--plain-http</code>.</p>
@@ -1604,6 +1634,7 @@
 <h3 id="errimagepull-or-imagepullbackoff-for-a-pushed-image"><code>ErrImagePull</code> or <code>ImagePullBackOff</code> for a pushed image</h3>
 <p>Check, in this order:</p>
 <ol>
+<li><strong>Run <code>capsailer verify</code>.</strong> It lists every image of the bundle and its charts that is not in the registry. See <a href="../commands/verify/">verify</a>.</li>
 <li><strong>The name.</strong> <code>kubectl describe pod</code> shows the image the pod asks for. It must match a name <code>push</code> printed. Use <code>curl &lt;registry&gt;/v2/_catalog</code> to see what the registry holds.</li>
 <li><strong>Reachability.</strong> The nodes (not your laptop) must be able to reach the registry address.</li>
 <li><strong>HTTP or TLS.</strong> If the registry is plain HTTP or has a private CA, the container runtime on every node must be configured to accept it.</li>

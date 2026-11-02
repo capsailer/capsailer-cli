@@ -504,6 +504,8 @@
       
         
       
+        
+      
     
     
     
@@ -793,6 +795,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../verify/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    verify
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../unpack/" class="md-nav__link">
         
   
@@ -1044,7 +1074,7 @@
 <li>Every <code>valuesFile</code> exists.</li>
 </ul>
 <p><code>init</code> works offline. It does not check that an image or chart exists. <code>build</code> does that.</p>
-<p>It also prints a reminder about <a href="../build/"><code>--rewrite-image-references</code></a> when your manifest has charts, and it warns when a chart such as <code>nginx</code> or <code>redis</code> is listed but no matching image is.</p>
+<p>It also prints a reminder about <a href="../build/"><code>--rewrite-image-references</code></a> when your manifest has charts. It does not look inside the charts: <code>build</code> does that and reports images the charts use that the manifest lacks (see <a href="../build/#chart-images">Chart Images</a>).</p>
 <h2 id="options">Options</h2>
 <table>
 <thead>

@@ -628,6 +628,8 @@
       
         
       
+        
+      
     
     
     
@@ -795,6 +797,34 @@
     
   
     push
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../commands/verify/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    verify
   
 
     
@@ -1108,11 +1138,16 @@
 <li><code>valuesFile</code>: path to a values file to include in the bundle (see <a href="#values-files">Values Files</a>)</li>
 </ul>
 <h2 id="finding-the-images-a-chart-needs">Finding the Images a Chart Needs</h2>
-<p>Capsailer downloads the images and charts you list. It does not read a chart to work out which images it starts. If an image is missing from the bundle, the chart installs but its pods cannot pull the image.</p>
-<p>To find the images a chart uses, render it on the connected machine:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>helm<span class="w"> </span>repo<span class="w"> </span>add<span class="w"> </span>examples<span class="w"> </span>https://helm.github.io/examples
-<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>helm<span class="w"> </span>template<span class="w"> </span>my-hello<span class="w"> </span>examples/hello-world<span class="w"> </span>--version<span class="w"> </span><span class="m">0</span>.1.0<span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span><span class="s2">"image:"</span>
-<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="c1">#   image: "nginx:1.16.0"</span>
+<p>Capsailer downloads the images and charts you list. If an image a chart starts is missing from the bundle, the chart installs but its pods cannot pull the image.</p>
+<p>You do not have to find them all by hand. <code>capsailer build</code> renders every chart (offline, with the manifest's <code>valuesFile</code>) and tells you which images the charts use that the manifest does not list:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>Warning: 1 image(s) used by the charts are not in the manifest, so the bundle will not contain them:
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>  - nginx:1.16.0 (used by hello-world 0.1.0)
+</code></pre></div>
+<p>Add them to the <code>images</code> list, or build with <code>--chart-images=add</code> to have them added to the bundle. Use <code>--chart-images=error</code> in CI to fail the build instead. See <a href="../../commands/build/#chart-images">Chart Images</a>.</p>
+<p>To see the images yourself, render a chart on the connected machine:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>helm<span class="w"> </span>repo<span class="w"> </span>add<span class="w"> </span>examples<span class="w"> </span>https://helm.github.io/examples
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>helm<span class="w"> </span>template<span class="w"> </span>my-hello<span class="w"> </span>examples/hello-world<span class="w"> </span>--version<span class="w"> </span><span class="m">0</span>.1.0<span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span><span class="s2">"image:"</span>
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="c1">#   image: "nginx:1.16.0"</span>
 </code></pre></div>
 <p>Add every image you see to the <code>images</code> list. Use <code>-f your-values.yaml</code> when you render, so images that depend on your settings are included. Charts with optional components (metrics exporters, init containers) only show those images when the component is enabled.</p>
 <h2 id="tips">Tips</h2>
@@ -1123,12 +1158,12 @@
 <li><strong>Check Docker Hub namespaces.</strong> Some publishers move images. For example, Bitnami images that used to live under <code>bitnami/</code> now live under <code>bitnamilegacy/</code>, so older Bitnami chart versions point at images that no longer exist. Render the chart and try the images before you build.</li>
 </ul>
 <h2 id="values-files">Values Files</h2>
-<p><code>valuesFile</code> copies the file into the bundle next to the chart. It is not applied automatically. Pass it to Helm yourself when you install:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>helm<span class="w"> </span>install<span class="w"> </span>my-hello<span class="w"> </span>charts/hello-world-0.1.0.tgz<span class="w"> </span>-f<span class="w"> </span>hello-values.yaml
+<p><code>valuesFile</code> copies the file into the bundle next to the chart. It is not applied automatically. Pass it to Helm yourself when you install. <code>build</code> and <code>verify</code> do use it when they work out which images the chart needs, so images that depend on your settings are included:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>helm<span class="w"> </span>install<span class="w"> </span>my-hello<span class="w"> </span>charts/hello-world-0.1.0.tgz<span class="w"> </span>-f<span class="w"> </span>hello-values.yaml
 </code></pre></div>
 <h2 id="validating-a-manifest">Validating a Manifest</h2>
 <p>Before building a bundle, you can validate your manifest file using the <code>init</code> command:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>capsailer<span class="w"> </span>init<span class="w"> </span>--manifest<span class="w"> </span>manifest.yaml
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>capsailer<span class="w"> </span>init<span class="w"> </span>--manifest<span class="w"> </span>manifest.yaml
 </code></pre></div>
 <p>This checks that the manifest is valid YAML, has at least one image or chart, that every chart has a <code>name</code>, <code>repo</code> and <code>version</code>, and that each <code>valuesFile</code> exists. It does not contact the network, so it does not prove an image or chart exists. <code>build</code> finds that out. </p>
 

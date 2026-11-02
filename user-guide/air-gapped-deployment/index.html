@@ -773,6 +773,8 @@
       
         
       
+        
+      
     
     
     
@@ -940,6 +942,34 @@
     
   
     push
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../commands/verify/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    verify
   
 
     
@@ -1433,6 +1463,10 @@
 <a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="c1"># Push</span>
 <a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>./capsailer<span class="w"> </span>push<span class="w"> </span>--bundle<span class="w"> </span>capsailer-bundle.tar.gz<span class="w"> </span>--external-registry<span class="w"> </span>registry.example.com:5000<span class="w"> </span><span class="se">\</span>
 <a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="w">  </span>--username<span class="w"> </span>myuser<span class="w"> </span>--password-stdin<span class="w"> </span>&lt;<span class="w"> </span>password.txt
+<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>
+<a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="c1"># Confirm that the registry holds every image the bundle and its charts need</span>
+<a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a>./capsailer<span class="w"> </span>verify<span class="w"> </span>--bundle<span class="w"> </span>capsailer-bundle.tar.gz<span class="w"> </span>--external-registry<span class="w"> </span>registry.example.com:5000<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a><span class="w">  </span>--username<span class="w"> </span>myuser<span class="w"> </span>--password-stdin<span class="w"> </span>&lt;<span class="w"> </span>password.txt
 </code></pre></div>
 <p>Charts are not uploaded to external registries. They stay in the bundle:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>mkdir<span class="w"> </span>work<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">cd</span><span class="w"> </span>work
@@ -1472,7 +1506,7 @@
 - Download all images and charts specified in the manifest
 - Rewrite all image references in Helm charts to use your private registry
 - Package everything into a portable bundle</p>
-<p>When you deploy these charts in your air-gapped environment, they use images from your private registry without manual changes, as long as those images are in the bundle and the image names are in the chart's top-level <code>values.yaml</code>. Images hard-coded in templates, in subchart defaults or in your own values files and custom resources are not rewritten. Run <code>helm template</code> and check every <code>image:</code> line. See <a href="../../limitations/#charts">Limitations</a>. See <a href="../creating-manifests/#finding-the-images-a-chart-needs">Finding the images a chart needs</a>.</p>
+<p>When you deploy these charts in your air-gapped environment, they use images from your private registry without manual changes, as long as those images are in the bundle and the image names are in the chart's top-level <code>values.yaml</code>. Images hard-coded in templates, in subchart defaults or in your own values files and custom resources are not rewritten. Run <code>helm template</code> and check every <code>image:</code> line, or run <a href="../../commands/verify/"><code>verify</code></a> after pushing: it reports every image the charts ask for that is not in your registry. See <a href="../../limitations/#charts">Limitations</a>. See <a href="../creating-manifests/#finding-the-images-a-chart-needs">Finding the images a chart needs</a>.</p>
 <p>The value for <code>--registry-url</code> must be an address your cluster nodes can pull from. If you deploy the registry with <code>capsailer registry</code>, see <a href="../../commands/registry/#pulling-from-the-registry">Pulling from the registry</a>.</p>
 <h3 id="how-image-names-are-mapped">How image names are mapped</h3>
 <p><code>build</code> and <code>push</code> use the same naming rule, so the names in the rewritten charts are the names <code>push</code> creates. The registry host is replaced, the rest of the path and the tag are kept, and Docker Hub official images have no <code>library/</code> part:</p>
@@ -1596,10 +1630,11 @@
 <p><strong>In the air-gapped environment</strong>:
    <div class="highlight"><pre><span></span><code><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a>./capsailer<span class="w"> </span>push<span class="w"> </span>--bundle<span class="w"> </span>capsailer-bundle.tar.gz<span class="w"> </span>--external-registry<span class="w"> </span>registry.example.com:5000<span class="w"> </span>--dry-run
 <a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a>./capsailer<span class="w"> </span>push<span class="w"> </span>--bundle<span class="w"> </span>capsailer-bundle.tar.gz<span class="w"> </span>--external-registry<span class="w"> </span>registry.example.com:5000
-<a id="__codelineno-16-3" name="__codelineno-16-3" href="#__codelineno-16-3"></a>
-<a id="__codelineno-16-4" name="__codelineno-16-4" href="#__codelineno-16-4"></a>mkdir<span class="w"> </span>work<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">cd</span><span class="w"> </span>work
-<a id="__codelineno-16-5" name="__codelineno-16-5" href="#__codelineno-16-5"></a>../capsailer<span class="w"> </span>unpack<span class="w"> </span>--file<span class="w"> </span>../capsailer-bundle.tar.gz
-<a id="__codelineno-16-6" name="__codelineno-16-6" href="#__codelineno-16-6"></a>helm<span class="w"> </span>install<span class="w"> </span>my-release<span class="w"> </span>charts/hello-world-0.1.0.tgz
+<a id="__codelineno-16-3" name="__codelineno-16-3" href="#__codelineno-16-3"></a>./capsailer<span class="w"> </span>verify<span class="w"> </span>--bundle<span class="w"> </span>capsailer-bundle.tar.gz<span class="w"> </span>--external-registry<span class="w"> </span>registry.example.com:5000
+<a id="__codelineno-16-4" name="__codelineno-16-4" href="#__codelineno-16-4"></a>
+<a id="__codelineno-16-5" name="__codelineno-16-5" href="#__codelineno-16-5"></a>mkdir<span class="w"> </span>work<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">cd</span><span class="w"> </span>work
+<a id="__codelineno-16-6" name="__codelineno-16-6" href="#__codelineno-16-6"></a>../capsailer<span class="w"> </span>unpack<span class="w"> </span>--file<span class="w"> </span>../capsailer-bundle.tar.gz
+<a id="__codelineno-16-7" name="__codelineno-16-7" href="#__codelineno-16-7"></a>helm<span class="w"> </span>install<span class="w"> </span>my-release<span class="w"> </span>charts/hello-world-0.1.0.tgz
 </code></pre></div></p>
 </li>
 </ol>

@@ -591,6 +591,8 @@
       
         
       
+        
+      
     
     
     
@@ -758,6 +760,34 @@
     
   
     push
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="commands/verify/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    verify
   
 
     
@@ -1029,6 +1059,7 @@
 <li><strong>Works with the registry you have.</strong> Push to any registry with <code>--external-registry</code>, including with a path prefix like <code>harbor.example.com:5000/nai</code>.</li>
 <li><strong>Handles vendor tarballs.</strong> A <code>docker save</code> file with many images and short names like <code>nutanix/nai-api:v2.8.1</code> can be pushed as it is.</li>
 <li><strong>Safe to preview.</strong> <code>--dry-run</code> prints every <code>source -&gt; destination</code> before anything is uploaded.</li>
+<li><strong>Finds the images charts need.</strong> <code>build</code> renders each chart and warns about images missing from the manifest (or adds them). <code>verify</code> confirms the registry has them all.</li>
 </ul>
 <h2 id="where-to-go-next">Where to go next</h2>
 <ul>
