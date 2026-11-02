@@ -28,7 +28,7 @@ charts:
     version: 0.1.0
 ```
 
-The chart starts `nginx:1.16.0`, so that image is listed too. A chart only works offline if every image it starts is in the bundle. [Creating Manifests](user-guide/creating-manifests.md#finding-the-images-a-chart-needs) shows how to find them.
+The chart starts `nginx:1.16.0`, so that image is listed too. A chart only works offline if every image it starts is in the bundle. If you forget one, `capsailer build` tells you (see [Chart Images](commands/build.md#chart-images)).
 
 Check the file:
 
@@ -83,6 +83,17 @@ Check the registry:
 ```bash
 curl localhost:5000/v2/_catalog
 # {"repositories":["nginx"]}
+```
+
+Or let Capsailer check it. `verify` looks up every image in the bundle, and every image its charts use, and exits with an error if one is missing:
+
+```bash
+capsailer verify --bundle bundle.tar.gz --external-registry localhost:5000
+```
+
+```
+  ok       localhost:5000/nginx:1.16.0
+All 1 image(s) are in the registry.
 ```
 
 ## 5. Install the chart

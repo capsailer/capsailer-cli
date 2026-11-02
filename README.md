@@ -58,7 +58,7 @@ charts:
     version: 0.1.0
 ```
 
-The chart starts `nginx:1.16.0`, so that image is in the manifest too. A chart only works offline if every image it starts is in the bundle. See [Creating manifests](docs/user-guide/creating-manifests.md#finding-the-images-a-chart-needs).
+The chart starts `nginx:1.16.0`, so that image is in the manifest too. A chart only works offline if every image it starts is in the bundle. If you forget one, `capsailer build` warns you (see [Chart images](docs/commands/build.md#chart-images)).
 
 Build the bundle on the connected machine. `--registry-url` is the registry the cluster will pull from, and it is written into the charts:
 
@@ -75,6 +75,9 @@ capsailer push --bundle bundle.tar.gz --external-registry localhost:5000
 
 curl localhost:5000/v2/_catalog
 # {"repositories":["nginx"]}
+
+# Check that every image the bundle and its charts need is in the registry
+capsailer verify --bundle bundle.tar.gz --external-registry localhost:5000
 ```
 
 Extract the bundle into a fresh directory, and install the chart. Its image is already rewritten to your registry:
@@ -133,6 +136,7 @@ capsailer push --bundle nai-images.tar --external-registry harbor.example.com:50
 | `build` | Download images and charts into a bundle |
 | `registry` | Deploy a registry and ChartMuseum in Kubernetes |
 | `push` | Push images (and charts, for the built-in registry) |
+| `verify` | Check that a registry holds every image a bundle needs |
 | `unpack` | Extract a bundle |
 
 Run `capsailer <command> --help` for all options.
@@ -149,7 +153,7 @@ Run `capsailer <command> --help` for all options.
 
 ## Limitations
 
-Read [Limitations](docs/limitations.md) before you depend on Capsailer. The ones that surprise people most: a bundle holds one platform (`linux/amd64` by default, `--platform` for others), chart images are not detected (you list them yourself), and the built-in registry has no TLS and no authentication.
+Read [Limitations](docs/limitations.md) before you depend on Capsailer. The ones that surprise people most: a bundle holds one platform (`linux/amd64` by default, `--platform` for others), chart images that are only passed as arguments or environment variables are not detected, and the built-in registry has no TLS and no authentication.
 
 ## Documentation
 

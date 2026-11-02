@@ -25,6 +25,7 @@ capsailer build --manifest manifest.yaml --output capsailer-bundle.tar.gz
 | `--manifest` | Manifest to read (default `manifest.yaml`) |
 | `--output` | Bundle file to write (default `capsailer-bundle.tar.gz`) |
 | `--rewrite-image-references` | Rewrite image names in the charts to use `--registry-url` |
+| `--chart-images` | What to do with images the charts use but the manifest lacks: `warn` (default), `add`, `error`, `off`. See [Chart Images](../commands/build.md#chart-images) |
 | `--platform` | Image platform, `os/arch[/variant]` (default `linux/amd64`). Use `linux/arm64` for ARM nodes |
 | `--registry-url` | Registry (with optional path) the cluster will pull from. Required with `--rewrite-image-references` |
 

@@ -44,9 +44,18 @@ Optionally:
 
 ## Finding the Images a Chart Needs
 
-Capsailer downloads the images and charts you list. It does not read a chart to work out which images it starts. If an image is missing from the bundle, the chart installs but its pods cannot pull the image.
+Capsailer downloads the images and charts you list. If an image a chart starts is missing from the bundle, the chart installs but its pods cannot pull the image.
 
-To find the images a chart uses, render it on the connected machine:
+You do not have to find them all by hand. `capsailer build` renders every chart (offline, with the manifest's `valuesFile`) and tells you which images the charts use that the manifest does not list:
+
+```
+Warning: 1 image(s) used by the charts are not in the manifest, so the bundle will not contain them:
+  - nginx:1.16.0 (used by hello-world 0.1.0)
+```
+
+Add them to the `images` list, or build with `--chart-images=add` to have them added to the bundle. Use `--chart-images=error` in CI to fail the build instead. See [Chart Images](../commands/build.md#chart-images).
+
+To see the images yourself, render a chart on the connected machine:
 
 ```bash
 helm repo add examples https://helm.github.io/examples
@@ -65,7 +74,7 @@ Add every image you see to the `images` list. Use `-f your-values.yaml` when you
 
 ## Values Files
 
-`valuesFile` copies the file into the bundle next to the chart. It is not applied automatically. Pass it to Helm yourself when you install:
+`valuesFile` copies the file into the bundle next to the chart. It is not applied automatically. Pass it to Helm yourself when you install. `build` and `verify` do use it when they work out which images the chart needs, so images that depend on your settings are included:
 
 ```bash
 helm install my-hello charts/hello-world-0.1.0.tgz -f hello-values.yaml

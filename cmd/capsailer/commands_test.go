@@ -1,8 +1,11 @@
 package main
 
 import (
+	"errors"
 	"strings"
 	"testing"
+
+	"github.com/capsailer/capsailer-cli/pkg/verify"
 )
 
 func TestResolvePassword(t *testing.T) {
@@ -83,4 +86,42 @@ func TestVersion(t *testing.T) {
 	if rootCmd.Version == "" {
 		t.Error("root command has no version")
 	}
+}
+
+func TestPrintReport(t *testing.T) {
+	ok := verify.Check{Ref: "r:5000/nginx:1.25", Found: true, InBundle: true, Sources: []string{"archive: nginx.tar"}}
+	gone := verify.Check{Ref: "r:5000/busybox:1.36", Sources: []string{"chart: web-1.0.0"}}
+	broken := verify.Check{Ref: "r:5000/redis:7", InBundle: true, Err: errors.New("denied")}
+
+	t.Run("all present", func(t *testing.T) {
+		var out strings.Builder
+		if err := printReport(&out, &verify.Report{Checks: []verify.Check{ok}}); err != nil {
+			t.Fatalf("unexpected error: %v", err)
+		}
+		if !strings.Contains(out.String(), "All 1 image(s) are in the registry.") {
+			t.Errorf("output = %q", out.String())
+		}
+	})
+
+	t.Run("missing and failed images fail the command and are listed", func(t *testing.T) {
+		var out strings.Builder
+		err := printReport(&out, &verify.Report{
+			Checks:   []verify.Check{gone, ok, broken},
+			Warnings: []string{"chart web: something"},
+		})
+		if err == nil || !strings.Contains(err.Error(), "1 missing, 1 could not be checked") {
+			t.Fatalf("err = %v", err)
+		}
+		for _, want := range []string{
+			"Warning: chart web: something",
+			"MISSING  r:5000/busybox:1.36  (chart: web-1.0.0; not in the bundle)",
+			"ERROR    r:5000/redis:7: denied",
+			"ok       r:5000/nginx:1.25",
+			"2 of 3 image(s) are not confirmed",
+		} {
+			if !strings.Contains(out.String(), want) {
+				t.Errorf("output lacks %q:\n%s", want, out.String())
+			}
+		}
+	})
 }

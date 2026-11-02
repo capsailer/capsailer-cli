@@ -624,3 +624,51 @@ func TestPushArchiveParallel(t *testing.T) {
 		}
 	}
 }
+
+func TestExpectedReference(t *testing.T) {
+	digest := "sha256:" + strings.Repeat("a", 64)
+	plain, err := ParseTarget("reg.local:5000", "", false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	prefixed, err := ParseTarget("reg.local:5000", "airgap", false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	omit := RemapOptions{OmitLibraryNamespace: true}
+
+	tests := []struct {
+		name   string
+		raw    string
+		target Target
+		opts   RemapOptions
+		want   string
+	}{
+		{"short name", "nutanix/nai-api:v2", plain, omit, "reg.local:5000/nutanix/nai-api:v2"},
+		{"official image drops library", "nginx:1.25", plain, omit, "reg.local:5000/nginx:1.25"},
+		{"official image keeps library for archives", "nginx:1.25", plain, RemapOptions{}, "reg.local:5000/library/nginx:1.25"},
+		{"no tag means latest", "nginx", plain, omit, "reg.local:5000/nginx:latest"},
+		{"source registry dropped", "quay.io/acme/proxy:2.0", plain, omit, "reg.local:5000/acme/proxy:2.0"},
+		{"source registry kept", "quay.io/acme/proxy:2.0", plain, RemapOptions{KeepSourceRegistry: true}, "reg.local:5000/quay.io/acme/proxy:2.0"},
+		{"prefix", "nginx:1.25", prefixed, omit, "reg.local:5000/airgap/nginx:1.25"},
+		{"digest", "quay.io/acme/proxy@" + digest, plain, omit, "reg.local:5000/acme/proxy@" + digest},
+		{"already on the target", "reg.local:5000/acme/proxy:2.0", plain, omit, "reg.local:5000/acme/proxy:2.0"},
+		{"already on the target with prefix", "reg.local:5000/airgap/proxy:2.0", prefixed, omit, "reg.local:5000/airgap/proxy:2.0"},
+		{"on the target but outside the prefix gets the prefix", "reg.local:5000/proxy:2.0", prefixed, omit, "reg.local:5000/airgap/proxy:2.0"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, err := ExpectedReference(tt.raw, tt.target, tt.opts)
+			if err != nil {
+				t.Fatalf("ExpectedReference: %v", err)
+			}
+			if got.Name() != tt.want {
+				t.Errorf("got %s, want %s", got.Name(), tt.want)
+			}
+		})
+	}
+
+	if _, err := ExpectedReference("Not A Ref", plain, omit); err == nil {
+		t.Error("expected an error for an invalid reference")
+	}
+}

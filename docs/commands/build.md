@@ -11,11 +11,12 @@ capsailer build [--manifest manifest.yaml] [--output capsailer-bundle.tar.gz] [o
 ## What It Does
 
 1. Reads and validates the manifest.
-2. Pulls every image and saves it as a tar file. Four images are pulled at a time.
-3. Downloads every chart from its Helm repository.
-4. With `--rewrite-image-references`, changes the image names inside each chart to your registry.
-5. Copies values files and the manifest into the bundle.
-6. Writes everything to a `.tar.gz`.
+2. Downloads every chart from its Helm repository.
+3. Renders each chart and compares the images it uses with the manifest. See [Chart Images](#chart-images).
+4. Pulls every image and saves it as a tar file. Four images are pulled at a time.
+5. With `--rewrite-image-references`, changes the image names inside each chart to your registry.
+6. Copies values files and the manifest into the bundle.
+7. Writes everything to a `.tar.gz`.
 
 ## Options
 
@@ -24,8 +25,46 @@ capsailer build [--manifest manifest.yaml] [--output capsailer-bundle.tar.gz] [o
 | `--manifest` | Path to the manifest file (default `manifest.yaml`) |
 | `--output` | Bundle file to write (default `capsailer-bundle.tar.gz`) |
 | `--rewrite-image-references` | Rewrite image names in the charts to use `--registry-url` |
+| `--chart-images` | What to do with images the charts use but the manifest does not list: `warn` (default), `add`, `error` or `off`. See [Chart Images](#chart-images) |
 | `--platform` | Platform of the images to download, as `os/arch[/variant]` (default `linux/amd64`). For example `linux/arm64` |
 | `--registry-url` | Registry the cluster will pull from, with an optional path (`registry.local:5000`, `harbor.example.com/nai`). Required with `--rewrite-image-references` |
+
+## Chart Images
+
+A chart only works offline if every image it starts is in the bundle. A missing one is easy to overlook: the chart installs, and only the pods fail later with `ImagePullBackOff`.
+
+To catch this, `build` renders each chart offline, the way `helm template` does, with the values file from the manifest. It then compares the images it found with the `images` list:
+
+```
+Checking which images the charts use...
+  hello-world 0.1.0: 1 image(s)
+
+Warning: 1 image(s) used by the charts are not in the manifest, so the bundle will not contain them:
+  - nginx:1.16.0 (used by hello-world 0.1.0)
+Add them to the manifest, or build with --chart-images=add to include them automatically.
+```
+
+`--chart-images` decides what happens next:
+
+| Value | Behavior |
+|-------|----------|
+| `warn` | List the missing images and carry on. This is the default |
+| `add` | Download the missing images and put them in the bundle as well |
+| `error` | Fail the build and list the missing images. Use this in CI |
+| `off` | Do not render the charts |
+
+`nginx:1.16.0` and `docker.io/library/nginx:1.16.0` count as the same image. With `add`, an image that a chart pins by digest (`repo@sha256:...`) is skipped with a message, because an image saved under a digest has no tag to push it under. List such an image in the manifest with a tag.
+
+The manifest copy in the bundle is not changed by `add`; the extra images are in the bundle's `images/` folder like the others.
+
+What is checked and what is not:
+
+- Images in containers, init containers and ephemeral containers of every workload, including subcharts that are packed inside the chart, and custom resources that use an `image:` field.
+- Resources that only run for `helm test`, and ConfigMaps and Secrets, are ignored.
+- A template that cannot be rendered without extra values (for example one that needs a value you set at install time) is skipped with a warning, and the other templates are still checked. Put those values in the manifest's `valuesFile` to include that template.
+- Images that a chart passes only as an argument or an environment variable, or that an operator starts later, are not found.
+
+After a push, [`verify`](verify.md) runs the same check against the registry.
 
 ## Platform
 
@@ -64,7 +103,7 @@ The registry host in every image reference found in a chart's `values.yaml` is r
 
 `capsailer push` uses the same rule, so the names in the charts and the names in the registry agree. Running `build` again on an already rewritten chart changes nothing. Values that are not image references (template expressions, chart repository URLs) are left alone.
 
-Only the chart's top-level `values.yaml` is rewritten. These are **not** rewritten, so you have to point them at your registry yourself:
+Only the chart's top-level `values.yaml` is rewritten. These are **not** rewritten, so you have to point them at your registry yourself (`verify` reports the ones that do not exist in your registry):
 
 - images hard-coded in a template
 - defaults that exist only in a subchart's own `values.yaml`
@@ -80,6 +119,12 @@ See [Limitations](../limitations.md).
 # Plain bundle
 capsailer build --manifest manifest.yaml --output bundle.tar.gz
 
+# Fail the build if a chart uses an image the manifest does not list
+capsailer build --manifest manifest.yaml --output bundle.tar.gz --chart-images=error
+
+# Add the images the charts need to the bundle automatically
+capsailer build --manifest manifest.yaml --output bundle.tar.gz --chart-images=add
+
 # Bundle for ARM nodes
 capsailer build --manifest manifest.yaml --output bundle-arm64.tar.gz --platform linux/arm64
 
@@ -93,3 +138,4 @@ capsailer build --manifest manifest.yaml --output bundle.tar.gz \
 - [Building Bundles](../user-guide/building-bundles.md)
 - [init](init.md)
 - [push](push.md)
+- [verify](verify.md)

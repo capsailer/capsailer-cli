@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- `build` finds the images the charts use. It renders every chart offline, with the manifest's `valuesFile`, and lists images the manifest does not contain. `--chart-images` chooses what happens: `warn` (default), `add` (download them into the bundle), `error` (fail the build) or `off`.
+- `capsailer verify` checks that a registry holds every image of a bundle, and every image its charts use. It lists the missing ones and exits non-zero, so it can gate a pipeline. It takes the same registry, credential, `--target-prefix` and `--plain-http` options as `push`.
+
+### Changed
+
+- `build` now downloads the charts before the images, so the chart check can run first.
+- `init` no longer guesses missing images from chart names; `build` does the real check.
+
 ## 0.6.0 - 2026-11-02
 
 ### Added

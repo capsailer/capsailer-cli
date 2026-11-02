@@ -3,6 +3,7 @@ package dockerarchive
 import (
 	"context"
 	"crypto/tls"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -13,6 +14,7 @@ import (
 	"github.com/google/go-containerregistry/pkg/name"
 	v1 "github.com/google/go-containerregistry/pkg/v1"
 	"github.com/google/go-containerregistry/pkg/v1/remote"
+	"github.com/google/go-containerregistry/pkg/v1/remote/transport"
 	"github.com/google/go-containerregistry/pkg/v1/tarball"
 )
 
@@ -357,6 +359,28 @@ func PushArchiveAs(path, dest string, opts Options) error {
 		return fmt.Errorf("pushing %s: %w", ref.Name(), err)
 	}
 	return nil
+}
+
+// Exists reports whether ref (a tag or a digest) exists in its registry. A
+// missing manifest is (false, nil); other failures, such as refused
+// credentials or an unreachable registry, are errors.
+func Exists(ref name.Reference, opts Options) (bool, error) {
+	ctx := opts.Context
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	remoteOpts, err := remoteOptions(ctx, opts)
+	if err != nil {
+		return false, err
+	}
+	if _, err := remote.Head(ref, remoteOpts...); err != nil {
+		var terr *transport.Error
+		if errors.As(err, &terr) && terr.StatusCode == http.StatusNotFound {
+			return false, nil
+		}
+		return false, err
+	}
+	return true, nil
 }
 
 func remoteOptions(ctx context.Context, opts Options) ([]remote.Option, error) {

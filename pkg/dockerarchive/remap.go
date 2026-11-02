@@ -168,6 +168,40 @@ func RemapImageReference(ref, registry string, opts RemapOptions) (remapped stri
 	return TrimRegistryURL(registry) + "/" + repositoryPath(ref, parsed.Context(), opts) + suffix, true
 }
 
+// ExpectedReference returns the reference that raw has on target after a push:
+// the name an image from a bundle, or an image a chart asks for, must have in
+// the registry. A tag or digest is kept as written; without either, ":latest"
+// is assumed, which is what a cluster pulls.
+//
+// A reference that already points at the target registry (a chart rewritten by
+// 'capsailer build --rewrite-image-references') is used as it is.
+func ExpectedReference(raw string, target Target, opts RemapOptions) (name.Reference, error) {
+	raw = strings.TrimSpace(raw)
+	parsed, err := name.ParseReference(raw)
+	if err != nil {
+		return nil, fmt.Errorf("invalid image reference %q: %w", raw, err)
+	}
+
+	repo := parsed.Context().RepositoryStr()
+	onTarget := parsed.Context().RegistryStr() == target.Registry.RegistryStr() &&
+		(target.Path == "" || strings.HasPrefix(repo, target.Path+"/"))
+	if !onTarget {
+		repo = repositoryPath(raw, parsed.Context(), opts)
+		if target.Path != "" {
+			repo = target.Path + "/" + repo
+		}
+		if err := checkRepositoryPath(repo); err != nil {
+			return nil, fmt.Errorf("cannot map %q: %w", raw, err)
+		}
+	}
+
+	dest := target.Registry.Repo(repo)
+	if d, ok := parsed.(name.Digest); ok {
+		return dest.Digest(d.DigestStr()), nil
+	}
+	return dest.Tag(parsed.Identifier()), nil
+}
+
 // hasExplicitRegistry applies the same rule as go-containerregistry: the first
 // path element is a registry only if it contains a '.' or a ':'.
 func hasExplicitRegistry(raw string) bool {

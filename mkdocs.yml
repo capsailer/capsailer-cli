@@ -55,6 +55,7 @@ nav:
       - build: commands/build.md
       - registry: commands/registry.md
       - push: commands/push.md
+      - verify: commands/verify.md
       - unpack: commands/unpack.md
   - Examples: examples.md
   - Limitations: limitations.md

@@ -30,7 +30,7 @@ The image only exists for another architecture. Build with the matching `--platf
 
 ### A chart installs, but its pods cannot pull an image
 
-The image is not in the bundle. Capsailer only bundles what the manifest lists. See [Finding the images a chart needs](user-guide/creating-manifests.md#finding-the-images-a-chart-needs).
+The image is not in the bundle or the registry. Capsailer only bundles what the manifest lists. Run `capsailer verify --bundle <bundle> --external-registry <host>` to list the images the charts use that the registry does not have. Rebuild with `--chart-images=add` to include them. See [Chart Images](commands/build.md#chart-images) and [verify](commands/verify.md).
 
 ## Pushing
 
@@ -84,6 +84,7 @@ A failure on one image does not stop the others. The command prints each failure
 
 Check, in this order:
 
+0. **Run `capsailer verify`.** It lists every image of the bundle and its charts that is not in the registry. See [verify](commands/verify.md).
 1. **The name.** `kubectl describe pod` shows the image the pod asks for. It must match a name `push` printed. Use `curl <registry>/v2/_catalog` to see what the registry holds.
 2. **Reachability.** The nodes (not your laptop) must be able to reach the registry address.
 3. **HTTP or TLS.** If the registry is plain HTTP or has a private CA, the container runtime on every node must be configured to accept it.

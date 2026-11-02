@@ -190,6 +190,23 @@ func ListImages(opener tarball.Opener) ([]ArchiveImage, error) {
 	return images, nil
 }
 
+// PlanFile reads the archive at path (optionally gzip-compressed) and returns
+// where each of its tags would be pushed on target, without contacting any
+// registry.
+func PlanFile(path string, target Target, opts RemapOptions) (*Plan, error) {
+	plain, cleanup, err := plainTar(path, io.Discard)
+	if err != nil {
+		return nil, fmt.Errorf("%s is not a readable Docker archive: %w", path, err)
+	}
+	defer cleanup()
+
+	images, err := ListImages(FileOpener(plain))
+	if err != nil {
+		return nil, fmt.Errorf("%s is not a readable Docker archive: %w", path, err)
+	}
+	return BuildPlan(images, target, opts), nil
+}
+
 // NormalizeRepoTag parses a RepoTag into a name.Tag with every implicit part
 // made explicit: "nginx" becomes index.docker.io/library/nginx:latest and
 // "nutanix/nai-api:v2.8.1" becomes index.docker.io/nutanix/nai-api:v2.8.1.

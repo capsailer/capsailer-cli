@@ -29,6 +29,7 @@ An air-gapped cluster cannot pull `nginx:1.25` from Docker Hub, and the Helm cha
 - **Works with the registry you have.** Push to any registry with `--external-registry`, including with a path prefix like `harbor.example.com:5000/nai`.
 - **Handles vendor tarballs.** A `docker save` file with many images and short names like `nutanix/nai-api:v2.8.1` can be pushed as it is.
 - **Safe to preview.** `--dry-run` prints every `source -> destination` before anything is uploaded.
+- **Finds the images charts need.** `build` renders each chart and warns about images missing from the manifest (or adds them). `verify` confirms the registry has them all.
 
 ## Where to go next
 

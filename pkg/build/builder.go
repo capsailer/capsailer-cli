@@ -9,6 +9,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/capsailer/capsailer-cli/pkg/chartimages"
 	"github.com/capsailer/capsailer-cli/pkg/helm"
 	"github.com/capsailer/capsailer-cli/pkg/utils"
 	"github.com/google/go-containerregistry/pkg/name"
@@ -29,6 +30,36 @@ type BuildOptions struct {
 	// Platform selects the variant of multi-architecture images, in the form
 	// "os/arch[/variant]" such as "linux/arm64". Empty means DefaultPlatform.
 	Platform string
+	// ChartImages says what to do with images that the charts use but the
+	// manifest does not list. Empty means ChartImagesWarn.
+	ChartImages ChartImagesMode
+}
+
+// ChartImagesMode selects how Build treats images found by rendering the charts.
+type ChartImagesMode string
+
+const (
+	// ChartImagesOff skips rendering the charts.
+	ChartImagesOff ChartImagesMode = "off"
+	// ChartImagesWarn lists images missing from the manifest and carries on.
+	ChartImagesWarn ChartImagesMode = "warn"
+	// ChartImagesAdd downloads the missing images and adds them to the bundle.
+	ChartImagesAdd ChartImagesMode = "add"
+	// ChartImagesError fails the build when the manifest misses an image.
+	ChartImagesError ChartImagesMode = "error"
+)
+
+// ParseChartImagesMode parses the --chart-images flag. An empty string selects
+// ChartImagesWarn.
+func ParseChartImagesMode(s string) (ChartImagesMode, error) {
+	switch m := ChartImagesMode(strings.ToLower(strings.TrimSpace(s))); m {
+	case "":
+		return ChartImagesWarn, nil
+	case ChartImagesOff, ChartImagesWarn, ChartImagesAdd, ChartImagesError:
+		return m, nil
+	default:
+		return "", fmt.Errorf("invalid --chart-images %q: want off, warn, add or error", s)
+	}
 }
 
 // DefaultPlatform is used when BuildOptions.Platform is empty.
@@ -83,6 +114,11 @@ func (b *Builder) Build() error {
 		return err
 	}
 
+	chartImages, err := ParseChartImagesMode(string(b.options.ChartImages))
+	if err != nil {
+		return err
+	}
+
 	// Load and validate the manifest
 	manifest, err := utils.LoadManifest(b.options.ManifestPath)
 	if err != nil {
@@ -101,16 +137,26 @@ func (b *Builder) Build() error {
 		return fmt.Errorf("failed to create charts directory: %w", err)
 	}
 
-	// Download images
-	fmt.Printf("Downloading images for %s...\n", platform)
-	if err := b.downloadImages(manifest.Images, imagesDir, platform); err != nil {
-		return fmt.Errorf("failed to download images: %w", err)
-	}
-
-	// Download charts
+	// Download charts. They come first: the images they use are checked against
+	// the manifest before any image is downloaded.
 	fmt.Println("Downloading charts...")
 	if err := b.downloadCharts(manifest.Charts, chartsDir); err != nil {
 		return fmt.Errorf("failed to download charts: %w", err)
+	}
+
+	images := manifest.Images
+	if chartImages != ChartImagesOff && len(manifest.Charts) > 0 {
+		extra, err := b.checkChartImages(manifest, chartsDir, chartImages)
+		if err != nil {
+			return err
+		}
+		images = append(append([]string{}, images...), extra...)
+	}
+
+	// Download images
+	fmt.Printf("Downloading images for %s...\n", platform)
+	if err := b.downloadImages(images, imagesDir, platform); err != nil {
+		return fmt.Errorf("failed to download images: %w", err)
 	}
 
 	// Rewrite image references in charts if requested
@@ -148,6 +194,92 @@ func (b *Builder) Build() error {
 
 	fmt.Printf("Bundle created successfully: %s\n", b.options.OutputPath)
 	return nil
+}
+
+// missingImage is an image a chart uses that the manifest does not list.
+type missingImage struct {
+	ref   string
+	chart string
+}
+
+// checkChartImages renders every downloaded chart (with the values file from
+// the manifest) and compares the images it uses with the manifest. What happens
+// to the missing ones depends on mode. It returns the images to add to the
+// bundle, which is only non-empty for ChartImagesAdd.
+func (b *Builder) checkChartImages(manifest *utils.Manifest, chartsDir string, mode ChartImagesMode) ([]string, error) {
+	fmt.Println("Checking which images the charts use...")
+
+	listed := map[string]bool{}
+	for _, img := range manifest.Images {
+		if ref, err := name.ParseReference(strings.TrimSpace(img)); err == nil {
+			listed[ref.Name()] = true
+		}
+	}
+
+	var missing []missingImage
+	checked := 0
+	seen := map[string]bool{}
+	for _, chart := range manifest.Charts {
+		label := fmt.Sprintf("%s %s", chart.Name, chart.Version)
+		path := filepath.Join(chartsDir, fmt.Sprintf("%s-%s.tgz", chart.Name, chart.Version))
+
+		res, err := chartimages.Images(path, chart.ValuesFile)
+		if err != nil {
+			// Not being able to inspect a chart must not break a build that worked before.
+			if mode == ChartImagesError {
+				return nil, fmt.Errorf("cannot check the images of chart %s: %w", label, err)
+			}
+			fmt.Printf("  Warning: cannot check the images of chart %s: %v\n", label, err)
+			continue
+		}
+
+		checked++
+		fmt.Printf("  %s: %d image(s)\n", label, len(res.Images))
+		for _, w := range res.Warnings {
+			fmt.Printf("  Warning: %s\n", w)
+		}
+		for _, img := range res.Images {
+			ref, err := name.ParseReference(img)
+			if err != nil || listed[ref.Name()] || seen[ref.Name()] {
+				continue
+			}
+			seen[ref.Name()] = true
+			missing = append(missing, missingImage{ref: img, chart: label})
+		}
+	}
+
+	if len(missing) == 0 {
+		if checked > 0 {
+			fmt.Println("  Every image the charts use is in the manifest.")
+		}
+		return nil, nil
+	}
+
+	if mode == ChartImagesAdd {
+		var add []string
+		fmt.Printf("  Adding %d image(s) that the charts use to the bundle:\n", len(missing))
+		for _, m := range missing {
+			if strings.Contains(m.ref, "@") {
+				fmt.Printf("    skipped %s (used by %s): digest references cannot be bundled, add the image to the manifest with a tag\n", m.ref, m.chart)
+				continue
+			}
+			fmt.Printf("    %s (used by %s)\n", m.ref, m.chart)
+			add = append(add, m.ref)
+		}
+		return add, nil
+	}
+
+	var list strings.Builder
+	for _, m := range missing {
+		fmt.Fprintf(&list, "  - %s (used by %s)\n", m.ref, m.chart)
+	}
+	if mode == ChartImagesError {
+		return nil, fmt.Errorf("%d image(s) used by the charts are not in the manifest:\n%s", len(missing), strings.TrimRight(list.String(), "\n"))
+	}
+	fmt.Printf("\nWarning: %d image(s) used by the charts are not in the manifest, so the bundle will not contain them:\n%s", len(missing), list.String())
+	fmt.Println("Add them to the manifest, or build with --chart-images=add to include them automatically.")
+	fmt.Println()
+	return nil, nil
 }
 
 // downloadImages downloads container images in parallel

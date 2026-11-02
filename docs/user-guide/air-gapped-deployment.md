@@ -59,6 +59,10 @@ This deploys a container registry and a ChartMuseum (for Helm charts) in the nam
 # Push
 ./capsailer push --bundle capsailer-bundle.tar.gz --external-registry registry.example.com:5000 \
   --username myuser --password-stdin < password.txt
+
+# Confirm that the registry holds every image the bundle and its charts need
+./capsailer verify --bundle capsailer-bundle.tar.gz --external-registry registry.example.com:5000 \
+  --username myuser --password-stdin < password.txt
 ```
 
 Charts are not uploaded to external registries. They stay in the bundle:
@@ -124,7 +128,7 @@ This will:
 - Rewrite all image references in Helm charts to use your private registry
 - Package everything into a portable bundle
 
-When you deploy these charts in your air-gapped environment, they use images from your private registry without manual changes, as long as those images are in the bundle and the image names are in the chart's top-level `values.yaml`. Images hard-coded in templates, in subchart defaults or in your own values files and custom resources are not rewritten. Run `helm template` and check every `image:` line. See [Limitations](../limitations.md#charts). See [Finding the images a chart needs](creating-manifests.md#finding-the-images-a-chart-needs).
+When you deploy these charts in your air-gapped environment, they use images from your private registry without manual changes, as long as those images are in the bundle and the image names are in the chart's top-level `values.yaml`. Images hard-coded in templates, in subchart defaults or in your own values files and custom resources are not rewritten. Run `helm template` and check every `image:` line, or run [`verify`](../commands/verify.md) after pushing: it reports every image the charts ask for that is not in your registry. See [Limitations](../limitations.md#charts). See [Finding the images a chart needs](creating-manifests.md#finding-the-images-a-chart-needs).
 
 The value for `--registry-url` must be an address your cluster nodes can pull from. If you deploy the registry with `capsailer registry`, see [Pulling from the registry](../commands/registry.md#pulling-from-the-registry).
 
@@ -249,6 +253,7 @@ EOF
    ```bash
    ./capsailer push --bundle capsailer-bundle.tar.gz --external-registry registry.example.com:5000 --dry-run
    ./capsailer push --bundle capsailer-bundle.tar.gz --external-registry registry.example.com:5000
+   ./capsailer verify --bundle capsailer-bundle.tar.gz --external-registry registry.example.com:5000
 
    mkdir work && cd work
    ../capsailer unpack --file ../capsailer-bundle.tar.gz

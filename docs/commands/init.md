@@ -18,7 +18,7 @@ capsailer init [--manifest manifest.yaml]
 
 `init` works offline. It does not check that an image or chart exists. `build` does that.
 
-It also prints a reminder about [`--rewrite-image-references`](build.md) when your manifest has charts, and it warns when a chart such as `nginx` or `redis` is listed but no matching image is.
+It also prints a reminder about [`--rewrite-image-references`](build.md) when your manifest has charts. It does not look inside the charts: `build` does that and reports images the charts use that the manifest lacks (see [Chart Images](build.md#chart-images)).
 
 ## Options
 

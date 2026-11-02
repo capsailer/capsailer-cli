@@ -58,7 +58,7 @@ var buildCmd = &cobra.Command{
 	Use:   "build",
 	Short: "Build a deployable bundle from a manifest",
 	RunE: func(cmd *cobra.Command, args []string) error {
-		return runBuild(manifestFile, outputFile, rewriteImageRefs, registryURL, platform)
+		return runBuild(manifestFile, outputFile, rewriteImageRefs, registryURL, platform, chartImages)
 	},
 }
 
@@ -77,6 +77,7 @@ var bundleFile string
 var rewriteImageRefs bool
 var registryURL string
 var platform string
+var chartImages string
 
 func init() {
 	rootCmd.Version = version()
@@ -92,6 +93,8 @@ func init() {
 	buildCmd.Flags().StringVar(&registryURL, "registry-url", "", "URL of the private registry to use when rewriting image references")
 
 	buildCmd.Flags().StringVar(&platform, "platform", build.DefaultPlatform, "Platform of the images to download, as os/arch[/variant] (for example linux/arm64)")
+
+	buildCmd.Flags().StringVar(&chartImages, "chart-images", string(build.ChartImagesWarn), "What to do with images the charts use but the manifest does not list: off, warn, add (download them too) or error (fail the build)")
 
 	// unpack command flags
 	unpackCmd.Flags().StringVar(&bundleFile, "file", "", "Path to the bundle file")
@@ -135,46 +138,17 @@ func runInit(manifestPath string) error {
 		fmt.Println("  capsailer build --manifest manifest.yaml --output bundle.tar.gz \\")
 		fmt.Println("    --rewrite-image-references --registry-url registry.local:5000")
 
-		// Check if there are potential image references in chart names
-		var potentialImageRefs []string
-		for _, chart := range manifest.Charts {
-			// Common chart names that likely use images with the same name
-			if chart.Name == "nginx" || chart.Name == "redis" || chart.Name == "postgresql" ||
-				chart.Name == "mysql" || chart.Name == "mongodb" || chart.Name == "elasticsearch" ||
-				chart.Name == "prometheus" || chart.Name == "grafana" {
-
-				// Check if an image with this name is in the manifest
-				found := false
-				for _, img := range manifest.Images {
-					if strings.Contains(img, chart.Name) {
-						found = true
-						break
-					}
-				}
-
-				if !found {
-					potentialImageRefs = append(potentialImageRefs, chart.Name)
-				}
-			}
-		}
-
-		// Warn about potential missing images
-		if len(potentialImageRefs) > 0 {
-			fmt.Println("\nPotential missing images:")
-			fmt.Println("------------------------")
-			fmt.Println("The following charts may require images that are not in your manifest:")
-			for _, name := range potentialImageRefs {
-				fmt.Printf("  - Chart '%s' may need image '%s' or 'bitnami/%s'\n", name, name, name)
-			}
-			fmt.Println("\nConsider adding these images to your manifest to ensure they're included in the bundle.")
-		}
+		fmt.Println("")
+		fmt.Println("'capsailer build' renders each chart and lists the images it uses that")
+		fmt.Println("are missing from this manifest. Use --chart-images=add to include them")
+		fmt.Println("in the bundle, or --chart-images=error to fail the build instead.")
 	}
 
 	return nil
 }
 
 // runBuild handles the build command
-func runBuild(manifestPath, outputPath string, rewriteImageRefs bool, registryURL, platform string) error {
+func runBuild(manifestPath, outputPath string, rewriteImageRefs bool, registryURL, platform, chartImages string) error {
 	fmt.Printf("Building bundle from manifest %s\n", manifestPath)
 
 	// Create builder with options
@@ -185,6 +159,7 @@ func runBuild(manifestPath, outputPath string, rewriteImageRefs bool, registryUR
 		RewriteImageReferences: rewriteImageRefs,
 		RegistryURL:            registryURL,
 		Platform:               platform,
+		ChartImages:            build.ChartImagesMode(chartImages),
 	})
 
 	// Run the build
