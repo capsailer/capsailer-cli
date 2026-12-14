@@ -1190,7 +1190,7 @@
 </table>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>capsailer<span class="w"> </span>build<span class="w"> </span>--manifest<span class="w"> </span>manifest.yaml<span class="w"> </span>--output<span class="w"> </span>my-bundle.tar.gz
 </code></pre></div>
-<p>Image downloads use the credentials in <code>~/.docker/config.json</code>, so run <code>docker login &lt;registry&gt;</code> for private images. Chart repositories must be reachable without credentials.</p>
+<p>Image downloads use the credentials in <code>~/.docker/config.json</code>, so run <code>docker login &lt;registry&gt;</code> for private images. Private chart repositories and OCI chart registries are supported; see <a href="../creating-manifests/#private-charts">Private Charts</a>.</p>
 <h2 id="rewriting-image-references">Rewriting Image References</h2>
 <p>For air-gapped deployments, you often need to rewrite container image references in Helm charts to point to your private registry. Capsailer can do this automatically during the build process:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="c1"># Build a bundle with image reference rewriting</span>

@@ -1156,7 +1156,7 @@
 <h2 id="what-it-does">What It Does</h2>
 <ol>
 <li>Reads and validates the manifest.</li>
-<li>Downloads every chart from its Helm repository.</li>
+<li>Downloads every chart from its Helm repository or OCI registry.</li>
 <li>Renders each chart and compares the images it uses with the manifest. See <a href="#chart-images">Chart Images</a>.</li>
 <li>Pulls every image and saves it as a tar file. Four images are pulled at a time.</li>
 <li>With <code>--rewrite-image-references</code>, changes the image names inside each chart to your registry.</li>
@@ -1258,7 +1258,8 @@
 </code></pre></div>
 <p>Each bundle's charts then point at the path that holds the right architecture.</p>
 <h2 id="credentials">Credentials</h2>
-<p>Images are pulled with the credentials in <code>~/.docker/config.json</code>. Run <code>docker login &lt;registry&gt;</code> before building if an image is private. Chart repositories must be classic Helm repositories (an <code>index.yaml</code> over HTTP or HTTPS) that are reachable without credentials. OCI chart registries are not supported.</p>
+<p>Images are pulled with the credentials in <code>~/.docker/config.json</code>. Run <code>docker login &lt;registry&gt;</code> before building if an image is private.</p>
+<p>Charts can come from classic Helm repositories and from OCI registries (<code>repo: oci://...</code>). For a private one, set <code>username</code> and <code>passwordEnv</code> (the name of an environment variable with the password) on the chart in the manifest. Without them, Capsailer uses a repository added with <code>helm repo add --username</code>, or a login from <code>helm registry login</code> or <code>docker login</code>. See <a href="../../user-guide/creating-manifests/#private-charts">Private Charts</a>.</p>
 <h2 id="how-rewriting-works">How Rewriting Works</h2>
 <p>The registry host in every image reference found in a chart's <code>values.yaml</code> is replaced by <code>--registry-url</code>. The repository path and tag are kept, and Docker Hub official images lose their <code>library/</code> part:</p>
 <table>
