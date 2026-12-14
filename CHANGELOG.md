@@ -11,6 +11,10 @@
 
 - The manifest rejects a chart `repo` that does not start with `https://`, `http://` or `oci://`.
 
+### Security
+
+- Updated Go to 1.26.12, `golang.org/x/net` to 0.64.0, `github.com/klauspost/compress` to 1.20.2 and OpenTelemetry to 1.47.0. This fixes the vulnerabilities `govulncheck` reported (GO-2026-6865, GO-2026-6974, GO-2026-7049, GO-2026-7051, GO-2026-7052, GO-2026-6859).
+
 ## 0.7.0 - 2026-11-02
 
 ### Added
